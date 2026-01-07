@@ -1,0 +1,237 @@
+import React from 'react';
+import { Task } from '../../types/task';
+import { X } from 'lucide-react';
+import clsx from 'clsx';
+import { Linkify } from '../../utils/text';
+import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
+import { TaskDetailInline } from '../TaskDetails/TaskDetailInline';
+import { PriorityPicker } from '../Priority/PriorityPicker';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+
+interface TaskListProps {
+  tasks: Task[];
+  currentProject: string;
+  currentTag: string;
+  showCompleted: boolean;
+  onTaskClick: (task: Task) => void;
+  onToggleStatus: (task: Task) => void;
+  onRemoveProject: (task: Task) => void;
+  onRemoveTag: (task: Task, tag: string) => void;
+  onAssignProject: (task: Task, project: string) => void;
+  onAssignTag: (task: Task, tag: string) => void;
+  onPriorityChange: (task: Task, priority: string | undefined) => void;
+  onProjectClick: (project: string) => void;
+  onTagClick: (tag: string) => void;
+  isLoading: boolean;
+  expandedTaskId: string | null;
+  onTaskUpdate: () => void;
+}
+
+export const TaskList: React.FC<TaskListProps> = ({
+  tasks,
+  onTaskClick,
+  onToggleStatus,
+  onRemoveProject,
+  onRemoveTag,
+  onAssignProject,
+  onAssignTag,
+  onPriorityChange,
+  onProjectClick,
+  onTagClick,
+  isLoading,
+  expandedTaskId,
+  onTaskUpdate
+}) => {
+  const [draggedOverTaskId, setDraggedOverTaskId] = React.useState<string | null>(null);
+  const [parent] = useAutoAnimate();
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleDragEnter = (task: Task) => {
+    setDraggedOverTaskId(task.uuid);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    // Prevent flickering when dragging over children
+    if (e.currentTarget.contains(e.relatedTarget as Node)) {
+      return;
+    }
+    setDraggedOverTaskId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, task: Task) => {
+    e.preventDefault();
+    setDraggedOverTaskId(null);
+
+    try {
+      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      const { type, value } = data;
+
+      if (type === 'project') {
+        onAssignProject(task, value);
+      } else if (type === 'tag') {
+        onAssignTag(task, value);
+      }
+    } catch (error) {
+      console.error('Failed to parse drop data:', error);
+    }
+  };
+  const sortedTasks = React.useMemo(() => {
+    return [...tasks].sort((a, b) => {
+      // Sort by urgency descending
+      return (b.urgency || 0) - (a.urgency || 0);
+    });
+  }, [tasks]);
+
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center text-secondary">
+        Loading tasks...
+      </div>
+    );
+  }
+
+  if (sortedTasks.length === 0) {
+    return (
+      <div className="p-8 text-center text-secondary">
+        No tasks found.
+      </div>
+    );
+  }
+
+  return (
+    <ul ref={parent} className="divide-y divide-border">
+      {sortedTasks.map(task => (
+        <li
+          key={task.uuid}
+          className={clsx(
+            "flex flex-col cursor-pointer transition-colors group",
+            draggedOverTaskId === task.uuid ? "bg-highlight" : "hover:bg-highlight"
+          )}
+          onClick={() => onTaskClick(task)}
+          onDragOver={handleDragOver}
+          onDragEnter={() => handleDragEnter(task)}
+          onDragLeave={handleDragLeave}
+          onDrop={(e) => handleDrop(e, task)}
+        >
+          <div className="flex items-stretch">
+            <div className="pl-4 py-4 pr-3 flex items-start">
+              <input
+                type="checkbox"
+                checked={task.status === 'completed' || task.status === 'deleted'}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  onToggleStatus(task);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-5 h-5 mt-0.5 text-accent rounded focus:ring-accent border-border cursor-pointer bg-card"
+              />
+            </div>
+            
+            <PriorityPicker
+              priority={task.priority}
+              onChange={(priority) => onPriorityChange(task, priority)}
+              className="self-stretch w-3 my-1"
+            />
+
+            <div className="flex-1 flex gap-3 py-4 pl-3 pr-4 min-w-0">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                <p className={clsx(
+                  "text-sm font-medium text-primary truncate",
+                  (task.status === 'completed' || task.status === 'deleted') && "line-through text-secondary"
+                )}>
+                  <Linkify text={task.description} />
+                </p>
+              </div>
+              
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-secondary">
+                {task.project && (
+                  <span
+                    className="font-medium text-secondary bg-surface px-1.5 py-0.5 rounded group/project relative hover:bg-highlight cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (task.project) onProjectClick(task.project);
+                    }}
+                  >
+                    {task.project}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveProject(task);
+                      }}
+                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-primary rounded-full p-0.5 opacity-0 group-hover/project:opacity-100 transition-opacity shadow-sm border border-border"
+                      title="Remove project"
+                    >
+                      <X size={8} />
+                    </button>
+                  </span>
+                )}
+                
+                {task.tags?.map(tag => (
+                  <span
+                    key={tag}
+                    className="text-accent bg-surface px-1.5 py-0.5 rounded group/tag relative hover:bg-highlight cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTagClick(tag);
+                    }}
+                  >
+                    {tag}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveTag(task, tag);
+                      }}
+                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-accent rounded-full p-0.5 opacity-0 group-hover/tag:opacity-100 transition-opacity shadow-sm border border-border"
+                      title="Remove tag"
+                    >
+                      <X size={8} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+            
+              <div className="flex items-center gap-3 pl-4">
+                {task.due && (() => {
+                  const { colorClass, icon, label } = getDueDateStatus(task.due);
+                  return (
+                    <span className={clsx(
+                      "px-2 py-1 text-xs font-medium rounded-md flex items-center gap-1",
+                      colorClass
+                    )} title={`Due: ${formatTaskDate(task.due)}`}>
+                      <span>{icon}</span>
+                      <span>{label}</span>
+                    </span>
+                  );
+                })()}
+                {task.urgency !== undefined && (
+                  <span
+                    className="px-3 py-1 text-xs font-bold rounded-full shadow-sm text-white"
+                    style={{ background: getUrgencyColor(task.urgency) }}
+                    title={`Urgency Score: ${task.urgency.toFixed(2)}`}
+                  >
+                    {task.urgency.toFixed(1)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {expandedTaskId === task.uuid && (
+            <div className="px-4 pb-4">
+              <TaskDetailInline
+                task={task}
+                onUpdate={onTaskUpdate}
+              />
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+};

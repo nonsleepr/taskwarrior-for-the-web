@@ -1,0 +1,92 @@
+diff --git a/.cargo/config.toml b/.cargo/config.toml
+new file mode 100644
+index 000000000..5fcfb8868
+--- /dev/null
++++ b/.cargo/config.toml
+@@ -0,0 +1,13 @@
++[build]
++target = "wasm32-unknown-emscripten"
++
++[target.wasm32-unknown-emscripten]
++linker = "emcc"
++ar = "emar"
++runner = "node"
++
++[env]
++CC_wasm32_unknown_emscripten = "emcc"
++CXX_wasm32_unknown_emscripten = "em++"
++AR_wasm32_unknown_emscripten = "emar"
++CARGO_TARGET_WASM32_UNKNOWN_EMSCRIPTEN_LINKER = "emcc"
+\ No newline at end of file
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index cfa94ee03..7c4db8764 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -23,6 +23,9 @@ OPTION (ENABLE_WASM "Enable 'wasm' support" OFF)
+ if (ENABLE_WASM)
+   message ("Enabling WASM support.")
+   set(CMAKE_EXECUTABLE_SUFFIX ".js")
++  # Set Rust target for WASM builds before Corrosion is included
++  set(Rust_CARGO_TARGET "wasm32-unknown-emscripten" CACHE STRING "Rust target triple" FORCE)
++  message ("-- Setting Rust target to: wasm32-unknown-emscripten")
+ endif (ENABLE_WASM)
+ 
+ message ("-- Looking for git submodules")
+@@ -74,10 +77,14 @@ check_struct_has_member ("struct tm" tm_gmtoff time.h HAVE_TM_GMTOFF)
+ check_struct_has_member ("struct stat" st_birthtime "sys/types.h;sys/stat.h" HAVE_ST_BIRTHTIME)
+ 
+ message ("-- Looking for libuuid")
+-if (DARWIN OR FREEBSD OR OPENBSD)
++if (ENABLE_WASM)
++  # Emscripten: UUID functions will be provided by JavaScript or internal implementation
++  message ("-- WASM build: skipping libuuid (will use internal implementation)")
++  set (HAVE_UUID_UNPARSE_LOWER FALSE)
++elseif (DARWIN OR FREEBSD OR OPENBSD)
+   # Apple and FreeBSD include the uuid functions in their libc, rather than libuuid
+   check_function_exists (uuid_unparse_lower HAVE_UUID_UNPARSE_LOWER)
+-else (DARWIN OR FREEBSD OR OPENBSD)
++else ()
+   find_path    (UUID_INCLUDE_DIR   uuid/uuid.h)
+   find_library (UUID_LIBRARY NAMES uuid)
+   if (UUID_INCLUDE_DIR AND UUID_LIBRARY)
+@@ -90,7 +97,7 @@ else (DARWIN OR FREEBSD OR OPENBSD)
+   else (UUID_INCLUDE_DIR AND UUID_LIBRARY)
+     message (FATAL_ERROR "-- libuuid not found.")
+   endif (UUID_INCLUDE_DIR AND UUID_LIBRARY)
+-endif (DARWIN OR FREEBSD OR OPENBSD)
++endif ()
+ 
+ if (HAVE_UUID_UNPARSE_LOWER)
+   message ("-- Found libuuid")
+diff --git a/cmake/CXXSniffer.cmake b/cmake/CXXSniffer.cmake
+index ef1ec6511..4c02d94d0 100644
+--- a/cmake/CXXSniffer.cmake
++++ b/cmake/CXXSniffer.cmake
+@@ -14,6 +14,8 @@ endif (_HAS_CXX17)
+ 
+ if (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
+   set (LINUX true)
++elseif (${CMAKE_SYSTEM_NAME} MATCHES "Emscripten")
++  set (LINUX true)
+ elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+   set (DARWIN true)
+   set (_CXX14_FLAGS "${_CXX14_FLAGS} -stdlib=libc++")
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index b3d3b158d..48c8f8646 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -47,7 +47,13 @@ add_library (libshared STATIC libshared/src/Color.cpp
+                        libshared/src/unicode.cpp
+                        libshared/src/utf8.cpp)
+ 
+-add_executable (task_executable main.cpp)
++if (ENABLE_WASM)
++  message ("-- Building with shell_wrapper.cpp for WASM")
++  add_executable (task_executable shell_wrapper.cpp)
++else (ENABLE_WASM)
++  add_executable (task_executable main.cpp)
++endif (ENABLE_WASM)
++
+ add_executable (calc_executable calc.cpp)
+ add_executable (lex_executable lex.cpp)
+ 

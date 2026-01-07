@@ -1,0 +1,12 @@
+diff --git a/src/rand.rs b/src/rand.rs
+index 1234567..89abcdef 100644
+--- a/src/rand.rs
++++ b/src/rand.rs
+@@ -140,6 +140,7 @@
+     target_os = "solaris",
+     target_os = "vita",
+     target_os = "windows",
++    target_os = "emscripten",
+     all(
+         target_vendor = "apple",
+         any(

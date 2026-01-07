@@ -1,0 +1,22 @@
+# Nix
+result
+result-*
+.direnv/
+
+# Emscripten
+.emscripten_cache/
+
+# Node
+node_modules/
+dist/
+
+# Development
+dev-worktree/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+build/
+*.wasm
+*.js.map

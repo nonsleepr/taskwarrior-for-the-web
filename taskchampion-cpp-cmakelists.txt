@@ -1,0 +1,64 @@
+cmake_minimum_required (VERSION 3.24...4.0)
+
+include(FetchContent)
+
+# Force local corrosion usage
+set(FETCHCONTENT_SOURCE_DIR_CORROSION ${CMAKE_CURRENT_SOURCE_DIR}/corrosion)
+
+FetchContent_Declare(Corrosion
+    GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
+    GIT_TAG        v0.5.2
+    FIND_PACKAGE_ARGS CONFIG
+)
+FetchContent_MakeAvailable(Corrosion)
+add_subdirectory(${CMAKE_SOURCE_DIR}/src/taskchampion-cpp/corrosion)
+
+option (ENABLE_TLS_NATIVE_ROOTS "Use the system's TLS root certificates" OFF)
+
+if (ENABLE_TLS_NATIVE_ROOTS)
+  message ("Enabling native TLS roots")
+  set(TASKCHAMPION_FEATURES "tls-native-roots")
+endif (ENABLE_TLS_NATIVE_ROOTS)
+
+# Import taskchampion-lib as a CMake library. This implements the Rust side of
+# the cxxbridge, and depends on the `taskchampion` crate.
+corrosion_import_crate(
+  MANIFEST_PATH "${CMAKE_SOURCE_DIR}/Cargo.toml"
+  CRATES "taskchampion-lib"
+  FEATURES "${TASKCHAMPION_FEATURES}")
+
+# Set up `taskchampion-cpp`, the C++ side of the bridge.
+if (ENABLE_WASM)
+  # Manual cxxbridge invocation for WASM builds to avoid cargo install issues
+  # and ensure correct toolchain usage in Nix environment
+  file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp)
+  file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rust)
+  
+  # Find cxxbridge executable - expect it to be in PATH or provided via CXXBRIDGE_CMD
+  if (NOT CXXBRIDGE_CMD)
+    find_program(CXXBRIDGE_CMD cxxbridge)
+  endif()
+  
+  if (NOT CXXBRIDGE_CMD)
+    message(FATAL_ERROR "cxxbridge executable not found. Please set CXXBRIDGE_CMD.")
+  endif()
+  message(STATUS "Using cxxbridge: ${CXXBRIDGE_CMD}")
+  
+  add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp/lib.h ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp.cpp ${CMAKE_CURRENT_BINARY_DIR}/rust/cxx.h
+    COMMAND ${CXXBRIDGE_CMD} src/lib.rs --header > ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp/lib.h
+    COMMAND ${CXXBRIDGE_CMD} src/lib.rs > ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp.cpp
+    COMMAND ${CXXBRIDGE_CMD} --header > ${CMAKE_CURRENT_BINARY_DIR}/rust/cxx.h
+    DEPENDS src/lib.rs
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  )
+
+  add_library(taskchampion-cpp STATIC ${CMAKE_CURRENT_BINARY_DIR}/taskchampion-cpp.cpp)
+  target_include_directories(taskchampion-cpp PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
+  target_link_libraries(taskchampion-cpp PUBLIC taskchampion_lib)
+else()
+  corrosion_add_cxxbridge(taskchampion-cpp
+    CRATE taskchampion_lib
+    FILES lib.rs
+  )
+endif()

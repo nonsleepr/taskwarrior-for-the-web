@@ -1,0 +1,83 @@
+diff --git a/src/taskchampion-cpp/src/lib.rs b/src/taskchampion-cpp/src/lib.rs
+index 45a146edc..9ef0c6635 100644
+--- a/src/taskchampion-cpp/src/lib.rs
++++ b/src/taskchampion-cpp/src/lib.rs
+@@ -617,6 +617,19 @@ impl Replica {
+         Ok(self.0.sync(&mut server, avoid_snapshots)?)
+     }
+ 
++    #[cfg(target_os = "emscripten")]
++    fn sync_to_aws_with_profile(
++        &mut self,
++        _region: String,
++        _bucket: String,
++        _profile_name: String,
++        _encryption_secret: &CxxString,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
++    }
++
++    #[cfg(not(target_os = "emscripten"))]
+     fn sync_to_aws_with_profile(
+         &mut self,
+         region: String,
+@@ -635,6 +648,20 @@ impl Replica {
+         Ok(self.0.sync(&mut server, avoid_snapshots)?)
+     }
+ 
++    #[cfg(target_os = "emscripten")]
++    fn sync_to_aws_with_access_key(
++        &mut self,
++        _region: String,
++        _bucket: String,
++        _access_key_id: String,
++        _secret_access_key: String,
++        _encryption_secret: &CxxString,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
++    }
++
++    #[cfg(not(target_os = "emscripten"))]
+     fn sync_to_aws_with_access_key(
+         &mut self,
+         region: String,
+@@ -657,6 +684,18 @@ impl Replica {
+         Ok(self.0.sync(&mut server, avoid_snapshots)?)
+     }
+ 
++    #[cfg(target_os = "emscripten")]
++    fn sync_to_aws_with_default_creds(
++        &mut self,
++        _region: String,
++        _bucket: String,
++        _encryption_secret: &CxxString,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
++    }
++
++    #[cfg(not(target_os = "emscripten"))]
+     fn sync_to_aws_with_default_creds(
+         &mut self,
+         region: String,
+@@ -674,6 +713,18 @@ impl Replica {
+         Ok(self.0.sync(&mut server, avoid_snapshots)?)
+     }
+ 
++    #[cfg(target_os = "emscripten")]
++    fn sync_to_gcp(
++        &mut self,
++        _bucket: String,
++        _credential_path: String,
++        _encryption_secret: &CxxString,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("GCP sync is not supported in WASM builds".into()).into())
++    }
++
++    #[cfg(not(target_os = "emscripten"))]
+     fn sync_to_gcp(
+         &mut self,
+         bucket: String,

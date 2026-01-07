@@ -1,0 +1,281 @@
+import React, { useState, useEffect } from 'react';
+import { ProjectPicker } from '../ProjectPicker/ProjectPicker';
+import { TagList } from '../Tags/TagList';
+import { TaskList } from '../TaskList/TaskList';
+import { SettingsModal } from '../Modals/SettingsModal';
+import { SearchBar } from '../Search/SearchBar';
+import { Task } from '../../types/task';
+import { CheckSquare, Settings } from 'lucide-react';
+import { taskService } from '../../services/taskwarrior';
+
+interface TaskDashboardProps {
+  onOpenTerminal: () => void;
+}
+
+export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) => {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [filterTokens, setFilterTokens] = useState<string[]>([]);
+  const [filterInput, setFilterInput] = useState('');
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const refreshTasks = async () => {
+    try {
+      // Build filter string
+      const parts = [...filterTokens];
+      if (filterInput) parts.push(filterInput);
+      if (!showCompleted) parts.push('status:pending');
+      
+      const filterString = parts.join(' ');
+      const fetchedTasks = await taskService.getTasks(filterString);
+      setTasks(fetchedTasks);
+    } catch (error) {
+      console.error('Failed to refresh tasks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Refresh when filters change
+  useEffect(() => {
+    refreshTasks();
+  }, [filterTokens, filterInput, showCompleted]);
+
+  const handleToggleStatus = async (task: Task) => {
+    try {
+      const newStatus = task.status === 'pending' ? 'completed' : 'pending';
+      await taskService.toggleTaskStatus(task.uuid, newStatus);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to toggle task status:', error);
+    }
+  };
+
+  const handleRemoveProject = async (task: Task) => {
+    try {
+      await taskService.removeProject(task.uuid);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to remove project:', error);
+    }
+  };
+
+  const handleRemoveTag = async (task: Task, tag: string) => {
+    try {
+      await taskService.removeTag(task.uuid, tag);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to remove tag:', error);
+    }
+  };
+
+  const handleAssignProject = async (task: Task, project: string) => {
+    try {
+      await taskService.assignProject(task.uuid, project);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to assign project:', error);
+    }
+  };
+
+  const handleAssignTag = async (task: Task, tag: string) => {
+    try {
+      await taskService.assignTag(task.uuid, tag);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to assign tag:', error);
+    }
+  };
+
+  const handlePriorityChange = async (task: Task, priority: string | undefined) => {
+    try {
+      await taskService.setPriority(task.uuid, priority);
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (error) {
+      console.error('Failed to set priority:', error);
+    }
+  };
+
+  const handleTaskClick = (task: Task) => {
+    if (selectedTask?.uuid === task.uuid) {
+      setSelectedTask(null);
+    } else {
+      setSelectedTask(task);
+    }
+  };
+
+  const handleTaskUpdate = async () => {
+    // Build filter string
+    const parts = [...filterTokens];
+    if (filterInput) parts.push(filterInput);
+    if (!showCompleted) parts.push('status:pending');
+    
+    const filterString = parts.join(' ');
+    const fetchedTasks = await taskService.getTasks(filterString);
+    setTasks(fetchedTasks);
+    window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    
+    // Update selected task with fresh data
+    if (selectedTask) {
+      const updated = fetchedTasks.find(t => t.uuid === selectedTask.uuid);
+      if (updated) {
+        setSelectedTask(updated);
+      }
+    }
+  };
+
+  const handleAddProjectFilter = (project: string) => {
+    if (project) {
+      const token = `project:${project}`;
+      setFilterTokens(prev => {
+        const others = prev.filter(t => !t.startsWith('project:'));
+        return [...others, token];
+      });
+    } else {
+      setFilterTokens(prev => prev.filter(t => !t.startsWith('project:')));
+    }
+  };
+
+  const handleAddTagFilter = (tag: string) => {
+    if (tag) {
+      const token = `+${tag}`;
+      if (!filterTokens.includes(token)) {
+        setFilterTokens(prev => [...prev, token]);
+      }
+    } else {
+      setFilterTokens([]);
+      setFilterInput('');
+    }
+  };
+
+  useEffect(() => {
+    // Initial load
+    taskService.waitForInitialization().then(() => {
+      refreshTasks();
+    });
+
+    // Set up an interval to refresh tasks occasionally or listen for events
+    // For now, we'll rely on manual refreshes or specific triggers
+    const handleRefresh = () => refreshTasks();
+    window.addEventListener('taskwarrior-refresh', handleRefresh);
+    
+    return () => {
+      window.removeEventListener('taskwarrior-refresh', handleRefresh);
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col h-screen bg-background overflow-hidden text-primary">
+      {/* Header */}
+      <header className="bg-card shadow-sm px-4 md:px-6 py-4 flex items-center justify-between z-20 border-b border-border">
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-semibold text-accent flex items-center gap-2">
+            <CheckSquare className="w-6 h-6" />
+            Taskwarrior
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-4">
+            <label className="flex items-center space-x-2 cursor-pointer text-sm text-secondary select-none">
+              <input
+                type="checkbox"
+                checked={showCompleted}
+                onChange={(e) => setShowCompleted(e.target.checked)}
+                className="rounded text-accent focus:ring-accent border-border bg-card"
+              />
+              <span className="hidden md:inline">Show Completed</span>
+              <span className="md:hidden">Completed</span>
+            </label>
+            
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              className="p-2 rounded-full hover:bg-surface transition-colors text-secondary"
+              title="Settings"
+            >
+              <Settings size={20} />
+            </button>
+          </div>
+        </header>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex justify-between items-center mb-6 gap-4">
+            <div className="flex-1">
+              <SearchBar
+                tokens={filterTokens}
+                onTokensChange={setFilterTokens}
+                inputValue={filterInput}
+                onInputChange={setFilterInput}
+              />
+            </div>
+            <span className="text-sm text-secondary whitespace-nowrap">
+              {tasks.length} tasks
+            </span>
+          </div>
+
+          <ProjectPicker
+            tasks={tasks}
+            currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
+            onSelectProject={handleAddProjectFilter}
+            showCompleted={showCompleted}
+          />
+
+          <TagList
+            tasks={tasks}
+            currentTag={filterTokens.find(t => t.startsWith('+'))?.substring(1) || ''}
+            onSelectTag={handleAddTagFilter}
+            showCompleted={showCompleted}
+          />
+
+          <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
+              <TaskList
+                tasks={tasks}
+                currentProject=""
+                currentTag=""
+                showCompleted={showCompleted}
+                onTaskClick={handleTaskClick}
+                onToggleStatus={handleToggleStatus}
+                onRemoveProject={handleRemoveProject}
+                onRemoveTag={handleRemoveTag}
+                onAssignProject={handleAssignProject}
+                onAssignTag={handleAssignTag}
+                onPriorityChange={handlePriorityChange}
+                onProjectClick={handleAddProjectFilter}
+                onTagClick={handleAddTagFilter}
+                isLoading={isLoading}
+                expandedTaskId={selectedTask?.uuid || null}
+                onTaskUpdate={handleTaskUpdate}
+              />
+          </div>
+        </div>
+      </main>
+
+      {/* Floating Terminal Button */}
+      <button
+        onClick={onOpenTerminal}
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+        title="Open Terminal"
+      >
+        <span className="font-mono font-bold text-xl">{'>_'}</span>
+      </button>
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        onSave={() => {
+          // refreshTasks is called via the event listener in useEffect
+          window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+        }}
+      />
+    </div>
+  );
+};

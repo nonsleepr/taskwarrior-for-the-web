@@ -1,0 +1,516 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 0b07a3c..9f2aa39 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -122,11 +122,6 @@ version = "1"
+ features = ["rt-multi-thread"]
+ optional = true
+ 
+-[dependencies.ureq]
+-version = "^2.12.0"
+-features = ["tls"]
+-optional = true
+-
+ [dependencies.url]
+ version = "2"
+ optional = true
+@@ -174,7 +169,6 @@ server-gcp = [
+ ]
+ server-sync = [
+     "encryption",
+-    "dep:ureq",
+     "dep:url",
+ ]
+ sync = [
+@@ -182,4 +176,4 @@ sync = [
+     "server-gcp",
+     "server-aws",
+ ]
+-tls-native-roots = ["ureq/native-certs"]
++tls-native-roots = []
+\ No newline at end of file
+diff --git a/src/errors.rs b/src/errors.rs
+index f3a8e71..95e18c5 100644
+--- a/src/errors.rs
++++ b/src/errors.rs
+@@ -47,41 +47,9 @@ other_error!(aws_sdk_s3::Error);
+ #[cfg(feature = "server-aws")]
+ other_error!(aws_sdk_s3::primitives::ByteStreamError);
+ 
+-/// Convert ureq errors more carefully
+-#[cfg(feature = "server-sync")]
+-impl From<ureq::Error> for Error {
+-    fn from(ureq_err: ureq::Error) -> Self {
+-        match ureq_err {
+-            ureq::Error::Status(status, response) => {
+-                let msg = format!(
+-                    "{} responded with {} {}",
+-                    response.get_url(),
+-                    status,
+-                    response.status_text()
+-                );
+-                Self::Server(msg)
+-            }
+-            ureq::Error::Transport(_) => Self::Server(ureq_err.to_string()),
+-        }
+-    }
+-}
+-
+ pub(crate) type Result<T> = std::result::Result<T, Error>;
+ 
+ #[cfg(test)]
+ mod test {
+     use super::*;
+-
+-    #[cfg(feature = "server-sync")]
+-    #[test]
+-    fn ureq_error_status() {
+-        let err = ureq::Error::Status(
+-            418,
+-            ureq::Response::new(418, "I Am a Teapot", "uhoh").unwrap(),
+-        );
+-        assert_eq!(
+-            Error::from(err).to_string(),
+-            "Server Error: https://example.com/ responded with 418 I Am a Teapot"
+-        );
+-    }
+-}
++}
+\ No newline at end of file
+diff --git a/src/server/sync/http.rs b/src/server/sync/http.rs
+new file mode 100644
+index 0000000..e4e3e30
+--- /dev/null
++++ b/src/server/sync/http.rs
+@@ -0,0 +1,197 @@
++use std::ffi::{CStr, CString};
++use std::os::raw::{c_char, c_void};
++use std::ptr;
++use std::slice;
++
++// Emscripten Fetch API constants
++const EMSCRIPTEN_FETCH_LOAD_TO_MEMORY: u32 = 1;
++const EMSCRIPTEN_FETCH_SYNCHRONOUS: u32 = 64;
++
++#[repr(C)]
++#[allow(non_snake_case)]
++struct EmscriptenFetchAttr {
++    requestMethod: [c_char; 32],
++    userData: *mut c_void,
++    onsuccess: *mut c_void,
++    onerror: *mut c_void,
++    onprogress: *mut c_void,
++    onreadystatechange: *mut c_void,
++    attributes: u32,
++    timeoutMSecs: u32,
++    withCredentials: u8,
++    _padding1: [u8; 3], // Padding for alignment
++    destinationPath: *const c_char,
++    userName: *const c_char,
++    password: *const c_char,
++    requestHeaders: *const *const c_char,
++    overriddenMimeType: *const c_char,
++    requestData: *const c_char,
++    requestDataSize: usize,
++}
++
++#[repr(C)]
++#[allow(non_snake_case)]
++struct EmscriptenFetch {
++    id: u32,
++    userData: *mut c_void,
++    url: *const c_char,
++    data: *const c_char,
++    numBytes: u64,
++    dataOffset: u64,
++    totalBytes: u64,
++    readyState: u16,
++    status: u16,
++    statusText: [c_char; 64],
++}
++
++extern "C" {
++    fn emscripten_fetch_attr_init(attr: *mut EmscriptenFetchAttr);
++    fn emscripten_fetch(attr: *const EmscriptenFetchAttr, url: *const c_char) -> *mut EmscriptenFetch;
++    fn emscripten_fetch_close(fetch: *mut EmscriptenFetch) -> i32;
++    fn emscripten_fetch_get_response_headers_length(fetch: *const EmscriptenFetch) -> usize;
++    fn emscripten_fetch_get_response_headers(fetch: *const EmscriptenFetch, dst: *mut c_char, dstSizeBytes: usize) -> usize;
++    fn emscripten_sleep(ms: u32);
++}
++
++extern "C" fn fetch_onsuccess(fetch: *mut EmscriptenFetch) {
++    unsafe {
++        let state_ptr = (*fetch).userData as *mut FetchState;
++        (*state_ptr).done = true;
++        (*state_ptr).success = true;
++    }
++}
++
++extern "C" fn fetch_onerror(fetch: *mut EmscriptenFetch) {
++    unsafe {
++        let state_ptr = (*fetch).userData as *mut FetchState;
++        (*state_ptr).done = true;
++        (*state_ptr).success = false;
++    }
++}
++
++struct FetchState {
++    done: bool,
++    success: bool,
++}
++
++pub(crate) struct Response {
++    pub status: u16,
++    pub body: Vec<u8>,
++    pub headers: Vec<(String, String)>,
++}
++
++impl Response {
++    pub(crate) fn header(&self, name: &str) -> Option<&str> {
++        self.headers.iter()
++            .find(|(k, _)| k.eq_ignore_ascii_case(name))
++            .map(|(_, v)| v.as_str())
++    }
++}
++
++pub(crate) fn fetch(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&[u8]>) -> Result<Response, String> {
++    unsafe {
++        let mut attr: EmscriptenFetchAttr = std::mem::zeroed();
++        emscripten_fetch_attr_init(&mut attr);
++
++        // Set method
++        let c_method = CString::new(method).unwrap();
++        let method_bytes = c_method.as_bytes_with_nul();
++        if method_bytes.len() > 32 {
++            return Err("Method too long".to_string());
++        }
++        ptr::copy_nonoverlapping(
++            method_bytes.as_ptr() as *const c_char,
++            attr.requestMethod.as_mut_ptr(),
++            method_bytes.len(),
++        );
++
++        // Set attributes
++        attr.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY;
++
++        let mut state = FetchState {
++            done: false,
++            success: false,
++        };
++        attr.userData = &mut state as *mut FetchState as *mut c_void;
++        attr.onsuccess = fetch_onsuccess as *mut c_void;
++        attr.onerror = fetch_onerror as *mut c_void;
++
++        // Set headers
++        // Headers array must be null-terminated and double-null terminated at the end
++        let mut c_headers: Vec<CString> = Vec::new();
++        for (k, v) in headers {
++            c_headers.push(CString::new(*k).unwrap());
++            c_headers.push(CString::new(*v).unwrap());
++        }
++        
++        // Create array of pointers
++        let mut header_ptrs: Vec<*const c_char> = c_headers.iter()
++            .map(|s| s.as_ptr())
++            .collect();
++        header_ptrs.push(ptr::null()); // Null terminator for the array
++
++        attr.requestHeaders = header_ptrs.as_ptr();
++
++        // Set body
++        if let Some(data) = body {
++            attr.requestData = data.as_ptr() as *const c_char;
++            attr.requestDataSize = data.len();
++        }
++
++        // Perform fetch
++        let c_url = CString::new(url).unwrap();
++        // println!("Fetching URL: {}", url);
++        let fetch_ptr = emscripten_fetch(&attr, c_url.as_ptr());
++
++        if fetch_ptr.is_null() {
++            return Err(format!("Fetch failed to initialize for URL: {}", url));
++        }
++
++        // Wait for fetch to complete
++        while !state.done {
++            emscripten_sleep(10);
++        }
++
++        let fetch = &*fetch_ptr;
++        
++        // Parse response headers
++        // Note: emscripten_fetch_get_response_headers only returns headers that are
++        // exposed via CORS Access-Control-Expose-Headers. By default, only simple
++        // response headers are accessible. Custom headers like X-Parent-Version-Id
++        // must be explicitly listed in Access-Control-Expose-Headers on the server.
++        let headers_len = emscripten_fetch_get_response_headers_length(fetch);
++        let mut headers_buf = vec![0u8; headers_len + 1];
++        emscripten_fetch_get_response_headers(fetch, headers_buf.as_mut_ptr() as *mut c_char, headers_len + 1);
++        
++        let headers_str = CStr::from_ptr(headers_buf.as_ptr() as *const c_char)
++            .to_string_lossy();
++            
++        let mut response_headers = Vec::new();
++        for line in headers_str.lines() {
++            if let Some((key, value)) = line.split_once(':') {
++                response_headers.push((key.trim().to_string(), value.trim().to_string()));
++            }
++        }
++
++        // Get body
++        let response_body = if fetch.data.is_null() || fetch.numBytes == 0 {
++            Vec::new()
++        } else {
++            slice::from_raw_parts(fetch.data as *const u8, fetch.numBytes as usize).to_vec()
++        };
++
++        let response = Response {
++            status: fetch.status,
++            body: response_body,
++            headers: response_headers,
++        };
++
++        let _ = emscripten_fetch_close(fetch_ptr);
++
++        if response.status == 0 {
++            Err("Network error".to_string())
++        } else {
++            Ok(response)
++        }
++    }
++}
+\ No newline at end of file
+diff --git a/src/server/sync/mod.rs b/src/server/sync/mod.rs
+index dfde64d..f5e0d79 100644
+--- a/src/server/sync/mod.rs
++++ b/src/server/sync/mod.rs
+@@ -3,17 +3,17 @@ use crate::server::{
+     AddVersionResult, GetVersionResult, HistorySegment, Server, Snapshot, SnapshotUrgency,
+     VersionId,
+ };
+-use std::time::Duration;
+ use url::Url;
+ use uuid::Uuid;
+ 
+ use super::encryption::{Cryptor, Sealed, Secret, Unsealed};
+ 
++mod http;
++
+ pub(crate) struct SyncServer {
+     base_url: Url,
+     client_id: Uuid,
+     cryptor: Cryptor,
+-    agent: ureq::Agent,
+ }
+ 
+ /// The content-type for history segments (opaque blobs of bytes)
+@@ -43,10 +43,6 @@ impl SyncServer {
+             base_url: url,
+             client_id,
+             cryptor: Cryptor::new(client_id, &Secret(encryption_secret.to_vec()))?,
+-            agent: ureq::AgentBuilder::new()
+-                .timeout_connect(Duration::from_secs(10))
+-                .timeout_read(Duration::from_secs(60))
+-                .build(),
+         })
+     }
+ 
+@@ -63,7 +59,7 @@ impl SyncServer {
+ }
+ 
+ /// Read a UUID-bearing header or fail trying
+-fn get_uuid_header(resp: &ureq::Response, name: &str) -> Result<Uuid> {
++fn get_uuid_header(resp: &http::Response, name: &str) -> Result<Uuid> {
+     let value = resp
+         .header(name)
+         .ok_or_else(|| anyhow::anyhow!("Response does not have {} header", name))?;
+@@ -73,7 +69,7 @@ fn get_uuid_header(resp: &ureq::Response, name: &str) -> Result<Uuid> {
+ }
+ 
+ /// Read the X-Snapshot-Request header and return a SnapshotUrgency
+-fn get_snapshot_urgency(resp: &ureq::Response) -> SnapshotUrgency {
++fn get_snapshot_urgency(resp: &http::Response) -> SnapshotUrgency {
+     match resp.header("X-Snapshot-Request") {
+         None => SnapshotUrgency::None,
+         Some(hdr) => match hdr {
+@@ -84,15 +80,11 @@ fn get_snapshot_urgency(resp: &ureq::Response) -> SnapshotUrgency {
+     }
+ }
+ 
+-fn sealed_from_resp(resp: ureq::Response, version_id: Uuid, content_type: &str) -> Result<Sealed> {
+-    use std::io::Read;
++fn sealed_from_resp(resp: http::Response, version_id: Uuid, content_type: &str) -> Result<Sealed> {
+     if resp.header("Content-Type") == Some(content_type) {
+-        let mut reader = resp.into_reader();
+-        let mut payload = vec![];
+-        reader.read_to_end(&mut payload)?;
+         Ok(Sealed {
+             version_id,
+-            payload,
++            payload: resp.body,
+         })
+     } else {
+         Err(Error::Server(String::from(
+@@ -115,28 +107,32 @@ impl Server for SyncServer {
+             payload: history_segment,
+         };
+         let sealed = self.cryptor.seal(unsealed)?;
+-        match self
+-            .agent
+-            .post(url.as_str())
+-            .set("Content-Type", HISTORY_SEGMENT_CONTENT_TYPE)
+-            .set("X-Client-Id", &self.client_id.to_string())
+-            .send_bytes(sealed.as_ref())
+-        {
++        
++        let client_id_str = self.client_id.to_string();
++        let headers = [
++            ("Content-Type", HISTORY_SEGMENT_CONTENT_TYPE),
++            ("X-Client-Id", client_id_str.as_str()),
++        ];
++
++        match http::fetch("POST", url.as_str(), &headers, Some(sealed.as_ref())) {
+             Ok(resp) => {
+-                let version_id = get_uuid_header(&resp, "X-Version-Id")?;
+-                Ok((
+-                    AddVersionResult::Ok(version_id),
+-                    get_snapshot_urgency(&resp),
+-                ))
++                if resp.status == 200 {
++                    let version_id = get_uuid_header(&resp, "X-Version-Id")?;
++                    Ok((
++                        AddVersionResult::Ok(version_id),
++                        get_snapshot_urgency(&resp),
++                    ))
++                } else if resp.status == 409 {
++                    let parent_version_id = get_uuid_header(&resp, "X-Parent-Version-Id")?;
++                    Ok((
++                        AddVersionResult::ExpectedParentVersion(parent_version_id),
++                        SnapshotUrgency::None,
++                    ))
++                } else {
++                    Err(Error::Server(format!("Server returned status {}", resp.status)))
++                }
+             }
+-            Err(ureq::Error::Status(409, resp)) => {
+-                let parent_version_id = get_uuid_header(&resp, "X-Parent-Version-Id")?;
+-                Ok((
+-                    AddVersionResult::ExpectedParentVersion(parent_version_id),
+-                    SnapshotUrgency::None,
+-                ))
+-            }
+-            Err(err) => Err(err.into()),
++            Err(err) => Err(Error::Server(err)),
+         }
+     }
+ 
+@@ -145,26 +141,31 @@ impl Server for SyncServer {
+             format!("v1/client/get-child-version/{}", parent_version_id).as_str(),
+         )?;
+ 
+-        match self
+-            .agent
+-            .get(url.as_str())
+-            .set("X-Client-Id", &self.client_id.to_string())
+-            .call()
+-        {
++        let client_id_str = self.client_id.to_string();
++        let headers = [
++            ("X-Client-Id", client_id_str.as_str()),
++        ];
++
++        match http::fetch("GET", url.as_str(), &headers, None) {
+             Ok(resp) => {
+-                let parent_version_id = get_uuid_header(&resp, "X-Parent-Version-Id")?;
+-                let version_id = get_uuid_header(&resp, "X-Version-Id")?;
+-                let sealed =
+-                    sealed_from_resp(resp, parent_version_id, HISTORY_SEGMENT_CONTENT_TYPE)?;
+-                let history_segment = self.cryptor.unseal(sealed)?.payload;
+-                Ok(GetVersionResult::Version {
+-                    version_id,
+-                    parent_version_id,
+-                    history_segment,
+-                })
++                if resp.status == 200 {
++                    let parent_version_id = get_uuid_header(&resp, "X-Parent-Version-Id")?;
++                    let version_id = get_uuid_header(&resp, "X-Version-Id")?;
++                    let sealed =
++                        sealed_from_resp(resp, parent_version_id, HISTORY_SEGMENT_CONTENT_TYPE)?;
++                    let history_segment = self.cryptor.unseal(sealed)?.payload;
++                    Ok(GetVersionResult::Version {
++                        version_id,
++                        parent_version_id,
++                        history_segment,
++                    })
++                } else if resp.status == 404 {
++                    Ok(GetVersionResult::NoSuchVersion)
++                } else {
++                    Err(Error::Server(format!("Server returned status {}", resp.status)))
++                }
+             }
+-            Err(ureq::Error::Status(404, _)) => Ok(GetVersionResult::NoSuchVersion),
+-            Err(err) => Err(err.into()),
++            Err(err) => Err(Error::Server(err)),
+         }
+     }
+ 
+@@ -176,31 +177,41 @@ impl Server for SyncServer {
+             payload: snapshot,
+         };
+         let sealed = self.cryptor.seal(unsealed)?;
+-        Ok(self
+-            .agent
+-            .post(url.as_str())
+-            .set("Content-Type", SNAPSHOT_CONTENT_TYPE)
+-            .set("X-Client-Id", &self.client_id.to_string())
+-            .send_bytes(sealed.as_ref())
+-            .map(|_| ())?)
++        
++        let client_id_str = self.client_id.to_string();
++        let headers = [
++            ("Content-Type", SNAPSHOT_CONTENT_TYPE),
++            ("X-Client-Id", client_id_str.as_str()),
++        ];
++
++        match http::fetch("POST", url.as_str(), &headers, Some(sealed.as_ref())) {
++            Ok(resp) => {
++                if resp.status == 200 {
++                    Ok(())
++                } else {
++                    Err(Error::Server(format!("Server returned status {}", resp.status)))
++                }
++            }
++            Err(err) => Err(Error::Server(err)),
++        }
+     }
+ 
+     fn get_snapshot(&mut self) -> Result<Option<(VersionId, Snapshot)>> {
+         let url = self.construct_endpoint_url("v1/client/snapshot")?;
+-        match self
+-            .agent
+-            .get(url.as_str())
+-            .set("X-Client-Id", &self.client_id.to_string())
+-            .call()
+-        {
++        
++        let client_id_str = self.client_id.to_string();
++        let headers = [
++            ("X-Client-Id", client_id_str.as_str()),
++        ];
++
++        match http::fetch("GET", url.as_str(), &headers, None) {
+             Ok(resp) => {
+                 let version_id = get_uuid_header(&resp, "X-Version-Id")?;
+                 let sealed = sealed_from_resp(resp, version_id, SNAPSHOT_CONTENT_TYPE)?;
+                 let snapshot = self.cryptor.unseal(sealed)?.payload;
+                 Ok(Some((version_id, snapshot)))
+             }
+-            Err(ureq::Error::Status(404, _)) => Ok(None),
+-            Err(err) => Err(err.into()),
++            Err(err) => Err(Error::Server(err)),
+         }
+     }
+-}
++}
+\ No newline at end of file

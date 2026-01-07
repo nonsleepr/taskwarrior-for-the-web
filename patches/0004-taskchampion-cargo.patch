@@ -1,0 +1,25 @@
+diff --git a/src/taskchampion-cpp/Cargo.toml b/src/taskchampion-cpp/Cargo.toml
+index 800b943df..1a4864f28 100644
+--- a/src/taskchampion-cpp/Cargo.toml
++++ b/src/taskchampion-cpp/Cargo.toml
+@@ -9,7 +9,7 @@ rust-version = "1.87.0"  # MSRV
+ crate-type = ["staticlib"]
+ 
+ [dependencies]
+-taskchampion = "=2.0.2"
++taskchampion = { version = "=2.0.2", default-features = false, features = ["bundled", "server-sync"] }
+ cxx = "1.0.133"
+ 
+ [features]
+diff --git a/Cargo.toml b/Cargo.toml
+index 7c4db8764..cfa94ee03 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -5,3 +5,7 @@ members = [
+ ]
+ 
+ resolver = "2"
++
++[patch.crates-io]
++ring = { path = "src/ring" }
++taskchampion = { path = "src/taskchampion" }
