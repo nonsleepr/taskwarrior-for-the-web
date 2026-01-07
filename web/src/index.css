@@ -136,6 +136,12 @@
   }
 }
 
+html {
+  /* Fix for mobile Firefox viewport height issues */
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
@@ -145,4 +151,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
+  /* Fix for mobile Firefox layout issues */
+  height: 100%;
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+}
+
+#root {
+  /* Ensure root container fills viewport properly in Firefox */
+  height: 100%;
+  overflow: hidden;
 }
