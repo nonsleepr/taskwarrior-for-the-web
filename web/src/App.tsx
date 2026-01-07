@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { Terminal } from './components/Terminal/Terminal';
 import { TaskDashboard } from './components/TaskDashboard/TaskDashboard';
 import { Terminal as XTerm } from 'xterm';
-import { TaskwarriorModule } from './services/taskwarrior';
+import { TaskwarriorModule, taskService } from './services/taskwarrior';
 
 // Expose Terminal globally for xterm-pty (unpkg version)
 // @ts-ignore
@@ -77,13 +77,12 @@ function App() {
               return;
             } else if (firstWord === 'task') {
               try {
-                // Use executeCommand directly (not ForOutput) to allow interactive I/O through PTY
-                if (window.Module && window.Module.executeCommand) {
-                  await window.Module.executeCommand(cmd);
-                  
-                  // Refresh UI after any task command
-                  window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-                }
+                // Use taskService.executeTerminalCommand to ensure operations are queued
+                // This prevents database lock errors from concurrent access
+                await taskService.executeTerminalCommand(cmd);
+                
+                // Refresh UI after any task command
+                window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
               } catch (e: any) {
                 console.error(e);
                 // Don't write error to term as task likely wrote to stderr already

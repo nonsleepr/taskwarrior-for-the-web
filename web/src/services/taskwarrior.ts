@@ -89,6 +89,18 @@ class TaskService {
     });
   }
 
+  /**
+   * Execute a command through the PTY for interactive terminal use.
+   * This still goes through the operation queue to prevent database locks,
+   * but uses executeCommand (PTY) instead of executeCommandForOutput.
+   */
+  public async executeTerminalCommand(command: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      await window.Module.executeCommand(command);
+    });
+  }
+
   public async getTasks(filter: string = ''): Promise<Task[]> {
     return this.enqueue(async () => {
       try {

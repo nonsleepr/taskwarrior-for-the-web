@@ -263,7 +263,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
               <Checkbox
                 id="show-completed"
                 checked={showCompleted}
-                onCheckedChange={setShowCompleted}
+                onCheckedChange={(checked) => setShowCompleted(checked === true)}
               />
               <Label
                 htmlFor="show-completed"
