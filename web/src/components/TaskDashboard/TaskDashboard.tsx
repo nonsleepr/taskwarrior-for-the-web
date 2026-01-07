@@ -7,6 +7,9 @@ import { SearchBar } from '../Search/SearchBar';
 import { Task } from '../../types/task';
 import { CheckSquare, Settings } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 interface TaskDashboardProps {
   onOpenTerminal: () => void;
@@ -185,24 +188,30 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
         </div>
 
         <div className="flex items-center gap-2 md:gap-4">
-            <label className="flex items-center space-x-2 cursor-pointer text-xs md:text-sm text-secondary select-none">
-              <input
-                type="checkbox"
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="show-completed"
                 checked={showCompleted}
-                onChange={(e) => setShowCompleted(e.target.checked)}
-                className="rounded text-accent focus:ring-accent border-border bg-card"
+                onCheckedChange={setShowCompleted}
               />
-              <span className="hidden sm:inline">Show Completed</span>
-              <span className="sm:hidden">Done</span>
-            </label>
+              <Label
+                htmlFor="show-completed"
+                className="text-xs md:text-sm text-secondary cursor-pointer select-none"
+              >
+                <span className="hidden sm:inline">Show Completed</span>
+                <span className="sm:hidden">Done</span>
+              </Label>
+            </div>
             
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 rounded-full hover:bg-surface transition-colors text-secondary"
+              className="rounded-full h-8 w-8 md:h-10 md:w-10"
               title="Settings"
             >
               <Settings size={18} className="md:w-5 md:h-5" />
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -261,14 +270,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
       </main>
 
       {/* Floating Terminal Button - All screens */}
-      <button
+      <Button
         onClick={onOpenTerminal}
-        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 md:w-14 md:h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform touch-manipulation"
+        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 md:w-14 md:h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg hover:scale-105 active:scale-95 hover:bg-[#1e1e2e] touch-manipulation"
         title="Open Terminal"
         style={{ WebkitTapHighlightColor: 'transparent' }}
       >
         <span className="font-mono font-bold text-lg md:text-xl">{'>_'}</span>
-      </button>
+      </Button>
 
       <SettingsModal
         isOpen={isSettingsOpen}

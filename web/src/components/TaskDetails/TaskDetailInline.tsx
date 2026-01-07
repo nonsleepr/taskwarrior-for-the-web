@@ -3,6 +3,8 @@ import { Task } from '../../types/task';
 import { Trash2, Plus, Edit2, Check, X, Play, Square, Calendar } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface TaskDetailInlineProps {
   task: Task;
@@ -185,7 +187,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
           </div>
           {isEditingDescription ? (
             <div className="flex gap-2">
-              <input
+              <Input
                 type="text"
                 value={editedDescription}
                 onChange={(e) => setEditedDescription(e.target.value)}
@@ -193,24 +195,25 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
                   if (e.key === 'Enter') handleSaveDescription();
                   if (e.key === 'Escape') setIsEditingDescription(false);
                 }}
-                className="flex-1 px-3 py-2 text-sm border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent bg-card text-primary"
                 disabled={isSubmitting}
                 autoFocus
+                className="flex-1"
               />
-              <button
+              <Button
                 onClick={handleSaveDescription}
                 disabled={isSubmitting}
-                className="px-3 py-2 bg-accent text-inverted rounded-md hover:opacity-90 transition-opacity"
+                size="icon"
               >
                 <Check size={18} />
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => setIsEditingDescription(false)}
                 disabled={isSubmitting}
-                className="px-3 py-2 bg-card border border-border text-primary rounded-md hover:bg-surface transition-colors"
+                variant="outline"
+                size="icon"
               >
                 <X size={18} />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="text-primary font-medium"><Linkify text={task.description} /></div>
@@ -220,32 +223,34 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
         {/* Action Buttons */}
         <div className="flex gap-2 flex-wrap">
           {!task.start ? (
-            <button
+            <Button
               onClick={handleStartTask}
               disabled={isSubmitting}
-              className="px-4 py-2 bg-accent text-inverted rounded-md hover:opacity-90 transition-opacity flex items-center gap-2 text-sm"
+              className="flex items-center gap-2"
             >
               <Play size={16} />
               Start Task
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               onClick={handleStopTask}
               disabled={isSubmitting}
-              className="px-4 py-2 bg-card border border-accent text-accent rounded-md hover:bg-surface transition-colors flex items-center gap-2 text-sm"
+              variant="outline"
+              className="flex items-center gap-2"
             >
               <Square size={16} />
               Stop Task
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             onClick={handleDeleteTask}
             disabled={isSubmitting}
-            className="px-4 py-2 bg-card border border-border text-sol-red rounded-md hover:bg-surface transition-colors flex items-center gap-2 text-sm"
+            variant="destructive"
+            className="flex items-center gap-2"
           >
             <Trash2 size={16} />
             Delete Task
-          </button>
+          </Button>
         </div>
 
         {/* Meta Info Grid */}
@@ -467,22 +472,23 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
           )}
 
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={newAnnotation}
               onChange={(e) => setNewAnnotation(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAddAnnotation()}
               placeholder="Add an annotation..."
-              className="flex-1 px-3 py-2 text-sm border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent bg-card text-primary placeholder-secondary"
               disabled={isSubmitting}
+              className="flex-1"
             />
-            <button
+            <Button
               onClick={handleAddAnnotation}
               disabled={!newAnnotation.trim() || isSubmitting}
-              className="px-3 py-2 bg-card border border-border text-primary rounded-md hover:bg-surface transition-colors disabled:opacity-50"
+              variant="outline"
+              size="icon"
             >
               <Plus size={18} />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
