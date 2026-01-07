@@ -2,42 +2,100 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  /* Solarized Palette */
-  --sol-base03: #002b36;
-  --sol-base02: #073642;
-  --sol-base01: #586e75;
-  --sol-base00: #657b83;
-  --sol-base0: #839496;
-  --sol-base1: #93a1a1;
-  --sol-base2: #eee8d5;
-  --sol-base3: #fdf6e3;
-  --sol-yellow: #b58900;
-  --sol-orange: #cb4b16;
-  --sol-red: #dc322f;
-  --sol-magenta: #d33682;
-  --sol-violet: #6c71c4;
-  --sol-blue: #268bd2;
-  --sol-cyan: #2aa198;
-  --sol-green: #859900;
+@layer base {
+  :root {
+    /* Solarized Palette */
+    --sol-base03: #002b36;
+    --sol-base02: #073642;
+    --sol-base01: #586e75;
+    --sol-base00: #657b83;
+    --sol-base0: #839496;
+    --sol-base1: #93a1a1;
+    --sol-base2: #eee8d5;
+    --sol-base3: #fdf6e3;
+    --sol-yellow: #b58900;
+    --sol-orange: #cb4b16;
+    --sol-red: #dc322f;
+    --sol-magenta: #d33682;
+    --sol-violet: #6c71c4;
+    --sol-blue: #268bd2;
+    --sol-cyan: #2aa198;
+    --sol-green: #859900;
 
-  /* Light Mode Defaults (Solarized Light) */
-  --bg-app: var(--sol-base3);
-  --bg-surface: var(--sol-base2);
-  --bg-card: #ffffff; /* Keeping white for cards in light mode for contrast, or use base3? Solarized usually uses base3 as bg. Let's try pure solarized. */
-  /* Actually, standard Solarized Light uses base3 as background. */
-  --bg-card: var(--sol-base3);
-  --bg-highlight: var(--sol-base2);
-  
-  --text-primary: var(--sol-base00);
-  --text-secondary: var(--sol-base1);
-  --text-inverted: var(--sol-base3);
-  
-  --border-color: var(--sol-base2);
-  --border-focus: var(--sol-blue);
+    /* Light Mode Defaults (Solarized Light) */
+    --bg-app: var(--sol-base3);
+    --bg-surface: var(--sol-base2);
+    --bg-card: var(--sol-base3);
+    --bg-highlight: var(--sol-base2);
+    
+    --text-primary: var(--sol-base00);
+    --text-secondary: var(--sol-base1);
+    --text-inverted: var(--sol-base3);
+    
+    --border-color: var(--sol-base2);
+    --border-focus: var(--sol-blue);
 
-  --accent-primary: var(--sol-blue);
-  --accent-secondary: var(--sol-cyan);
+    --accent-primary: var(--sol-blue);
+    --accent-secondary: var(--sol-cyan);
+
+    /* ShadCN Variables - Light Mode */
+    --background: 44 33% 97%;
+    --foreground: 192 28% 38%;
+    --card: 44 33% 97%;
+    --card-foreground: 192 28% 38%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 192 28% 38%;
+    --primary: 198 100% 41%;
+    --primary-foreground: 44 33% 97%;
+    --secondary: 168 48% 38%;
+    --secondary-foreground: 44 33% 97%;
+    --muted: 44 33% 92%;
+    --muted-foreground: 192 81% 55%;
+    --accent: 198 100% 41%;
+    --accent-foreground: 44 33% 97%;
+    --destructive: 0 65% 51%;
+    --destructive-foreground: 44 33% 97%;
+    --border: 44 33% 92%;
+    --input: 44 33% 92%;
+    --ring: 198 100% 41%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark Mode Defaults (Solarized Dark) */
+    --bg-app: var(--sol-base03);
+    --bg-surface: var(--sol-base02);
+    --bg-card: var(--sol-base03);
+    --bg-highlight: var(--sol-base02);
+    
+    --text-primary: var(--sol-base0);
+    --text-secondary: var(--sol-base01);
+    --text-inverted: var(--sol-base03);
+    
+    --border-color: var(--sol-base02);
+    --border-focus: var(--sol-blue);
+
+    /* ShadCN Variables - Dark Mode */
+    --background: 193 100% 11%;
+    --foreground: 186 14% 53%;
+    --card: 193 100% 11%;
+    --card-foreground: 186 14% 53%;
+    --popover: 193 43% 13%;
+    --popover-foreground: 186 14% 53%;
+    --primary: 198 100% 41%;
+    --primary-foreground: 44 33% 97%;
+    --secondary: 168 48% 38%;
+    --secondary-foreground: 44 33% 97%;
+    --muted: 193 43% 13%;
+    --muted-foreground: 192 81% 55%;
+    --accent: 198 100% 41%;
+    --accent-foreground: 44 33% 97%;
+    --destructive: 0 65% 51%;
+    --destructive-foreground: 44 33% 97%;
+    --border: 193 43% 13%;
+    --input: 193 43% 13%;
+    --ring: 198 100% 41%;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -54,6 +112,27 @@
     
     --border-color: var(--sol-base02);
     --border-focus: var(--sol-blue);
+
+    /* ShadCN Variables - Dark Mode */
+    --background: 193 100% 11%;
+    --foreground: 186 14% 53%;
+    --card: 193 100% 11%;
+    --card-foreground: 186 14% 53%;
+    --popover: 193 43% 13%;
+    --popover-foreground: 186 14% 53%;
+    --primary: 198 100% 41%;
+    --primary-foreground: 44 33% 97%;
+    --secondary: 168 48% 38%;
+    --secondary-foreground: 44 33% 97%;
+    --muted: 193 43% 13%;
+    --muted-foreground: 192 81% 55%;
+    --accent: 198 100% 41%;
+    --accent-foreground: 44 33% 97%;
+    --destructive: 0 65% 51%;
+    --destructive-foreground: 44 33% 97%;
+    --border: 193 43% 13%;
+    --input: 193 43% 13%;
+    --ring: 198 100% 41%;
   }
 }
 
@@ -64,6 +143,6 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--bg-app);
-  color: var(--text-primary);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }

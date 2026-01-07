@@ -173,26 +173,27 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
   }, []);
 
   return (
-    <div className="flex flex-col h-screen bg-background overflow-hidden text-primary">
+    <div className="flex flex-col h-screen bg-background text-primary">
       {/* Header */}
-      <header className="bg-card shadow-sm px-4 md:px-6 py-4 flex items-center justify-between z-20 border-b border-border">
-        <div className="flex items-center gap-4">
-          <h1 className="text-xl font-semibold text-accent flex items-center gap-2">
-            <CheckSquare className="w-6 h-6" />
-            Taskwarrior
+      <header className="bg-card shadow-sm px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b border-border flex-shrink-0">
+        <div className="flex items-center gap-2 md:gap-4">
+          <h1 className="text-lg md:text-xl font-semibold text-accent flex items-center gap-2">
+            <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
+            <span className="hidden sm:inline">Taskwarrior</span>
+            <span className="sm:hidden">Tasks</span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-4">
-            <label className="flex items-center space-x-2 cursor-pointer text-sm text-secondary select-none">
+        <div className="flex items-center gap-2 md:gap-4">
+            <label className="flex items-center space-x-2 cursor-pointer text-xs md:text-sm text-secondary select-none">
               <input
                 type="checkbox"
                 checked={showCompleted}
                 onChange={(e) => setShowCompleted(e.target.checked)}
                 className="rounded text-accent focus:ring-accent border-border bg-card"
               />
-              <span className="hidden md:inline">Show Completed</span>
-              <span className="md:hidden">Completed</span>
+              <span className="hidden sm:inline">Show Completed</span>
+              <span className="sm:hidden">Done</span>
             </label>
             
             <button
@@ -200,16 +201,16 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
               className="p-2 rounded-full hover:bg-surface transition-colors text-secondary"
               title="Settings"
             >
-              <Settings size={20} />
+              <Settings size={18} className="md:w-5 md:h-5" />
             </button>
           </div>
         </header>
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex justify-between items-center mb-6 gap-4">
-            <div className="flex-1">
+        <div className="max-w-4xl mx-auto pb-20 md:pb-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6 gap-2 sm:gap-4">
+            <div className="flex-1 w-full sm:w-auto">
               <SearchBar
                 tokens={filterTokens}
                 onTokensChange={setFilterTokens}
@@ -217,7 +218,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
                 onInputChange={setFilterInput}
               />
             </div>
-            <span className="text-sm text-secondary whitespace-nowrap">
+            <span className="text-xs md:text-sm text-secondary whitespace-nowrap">
               {tasks.length} tasks
             </span>
           </div>
@@ -259,13 +260,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
         </div>
       </main>
 
-      {/* Floating Terminal Button */}
+      {/* Floating Terminal Button - All screens */}
       <button
         onClick={onOpenTerminal}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 md:w-14 md:h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform touch-manipulation"
         title="Open Terminal"
+        style={{ WebkitTapHighlightColor: 'transparent' }}
       >
-        <span className="font-mono font-bold text-xl">{'>_'}</span>
+        <span className="font-mono font-bold text-lg md:text-xl">{'>_'}</span>
       </button>
 
       <SettingsModal
