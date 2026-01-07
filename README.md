@@ -2,6 +2,26 @@
 
 This is a refactored version of taskwarrior-wasm with **layered derivations** for faster incremental builds.
 
+## Quick Start
+
+```bash
+# 1. Build WASM (one-time, 15 minutes)
+nix build .#wasm-binary
+
+# 2. Copy to web dev environment
+cp result/task.{js,wasm} web/public/
+
+# 3. Start dev server
+cd web && npm install && npm run dev
+
+# 4. Open browser
+# Navigate to http://localhost:5173
+
+# 5. Test in terminal
+task add My first WASM task
+task list
+```
+
 ## Why This Structure?
 
 The original `taskwarrior-wasm` project uses a single monolithic derivation that rebuilds everything when anything changes. This takes 15-20 minutes for a full build.
@@ -42,37 +62,151 @@ This refactored structure separates concerns into **4 layers**:
 
 ## Usage
 
-### Build Everything
+### Production Build
+
+Build the complete application ready for deployment:
+
 ```bash
 nix build
-# or
+# or explicitly
 nix build .#web-app
 ```
 
-### Build Specific Layers
+This produces `result/` containing:
+- `index.html` - Main entry point
+- `assets/` - Bundled React app with hashed filenames
+- `task.js` and `task.wasm` - Compiled Taskwarrior
+
+**Serve the production build**:
 ```bash
-# Just compile WASM (skip web build)
+# Simple HTTP server
+python3 -m http.server 8080 --directory result
+
+# Or use any static file server
+cd result && npx serve
+```
+
+Then open http://localhost:8080 in your browser.
+
+### Development Build (Faster Iteration)
+
+Use this for rapid UI development:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Opens http://localhost:5173 with hot-reload enabled.
+
+**When you change WASM code** (C++/Rust):
+```bash
+# 1. Rebuild WASM layer (10-15 min)
 nix build .#wasm-binary
 
-# Just prepare patched source (skip compilation)
+# 2. Copy to web dev server
+cp result/task.js result/task.wasm web/public/
+
+# 3. Refresh browser - dev server auto-reloads
+```
+
+**When you change React code**:
+- Just save the file
+- Vite auto-reloads instantly (< 1 second)
+
+### Build Specific Layers
+
+For debugging or partial builds:
+
+```bash
+# Layer 2: Just prepare patched source (4 seconds)
 nix build .#patched-source
+ls result/  # Contains patched taskwarrior source tree
+
+# Layer 3: Compile WASM only (10-15 minutes)
+nix build .#wasm-binary
+ls result/  # Contains task.js and task.wasm
+
+# Layer 4: Build web app (2-3 minutes, requires Layer 3)
+nix build .#web-app
+ls result/  # Complete deployable application
 ```
 
-### Run the App
+## Complete Development Workflow
+
+### Initial Setup
+
 ```bash
-nix run
-# Opens web server on http://localhost:8080
+# Clone and enter directory
+cd taskwarrior-for-the-web
+
+# Build WASM layer once
+nix build .#wasm-binary  # Takes 10-15 minutes
+
+# Copy WASM to web dev environment
+cp result/task.js result/task.wasm web/public/
+
+# Install npm dependencies
+cd web
+npm install
+
+# Start dev server
+npm run dev  # Opens http://localhost:5173
 ```
 
-### Development
+### Iterating on React UI
+
 ```bash
-nix develop
-
-# Then manually build layers as needed
-cd dev-worktree
-./configure.sh
-make -C build
+# Edit files in web/src/
+# Changes auto-reload in browser (< 1 second)
+# No rebuild needed
 ```
+
+### Iterating on C++/Rust WASM Code
+
+```bash
+# 1. Make changes to C++ or Rust
+# (Edit files in patches/ or upstream source)
+
+# 2. Rebuild WASM layer
+nix build .#wasm-binary  # 10-15 min (or faster if Layer 2 cached)
+
+# 3. Update dev server
+cp result/task.js result/task.wasm web/public/
+
+# 4. Browser auto-refreshes
+```
+
+### Testing Changes
+
+```bash
+# In browser at http://localhost:5173
+task add Test my changes
+task list
+task 1 done
+
+# Or use Chrome DevTools API (see Testing section below)
+```
+
+### Creating Production Build
+
+```bash
+# Build complete application
+nix build .#web-app  # Uses cached Layer 3, only builds Layer 4
+
+# Test production build
+python3 -m http.server 8080 --directory result
+
+# Deploy result/ to your hosting provider
+```
+
+### Performance Tips
+
+- **Layer 3 is cached**: If you only change React code, `nix build .#web-app` reuses cached WASM (2-3 min total)
+- **Layer 2 is cached**: If you only change C++/Rust, patches don't re-apply (10-12 min total)
+- **Use dev server**: Avoid full rebuilds during UI development
+- **Parallel builds**: You can run `npm run dev` while `nix build` is running
 
 ## How It Works
 
@@ -118,6 +252,148 @@ taskwarrior-for-the-web/
 | No incremental builds | Nix-native caching per layer |
 | 20min for any change | 2-20min depending on layer |
 | Manual dev-worktree | Automatic layer isolation |
+
+## Testing in Chrome
+
+### Quick Start Testing
+
+1. **Start the dev server**:
+   ```bash
+   cd web
+   npm install
+   npm run dev
+   ```
+
+2. **Open Chrome**: Navigate to http://localhost:5173
+
+3. **Verify WASM loads**: Open DevTools (F12) → Console tab
+   - Should see: `WASM module loaded successfully` (or similar)
+   - No red errors about WASM loading failures
+
+4. **Create a test task**: In the terminal interface, type:
+   ```
+   task add Test my first WASM task
+   ```
+
+5. **Verify task appears**: The task should display in the UI with urgency score
+
+6. **Test persistence**: Refresh the page (F5)
+   - Task should still be visible after reload
+   - Data is stored in IndexedDB
+
+### Using Chrome DevTools for Testing
+
+The following OpenCode tool calls can be used to automate Chrome testing:
+
+#### 1. Launch Chrome and navigate
+```
+chrome-devtools_list_pages              # List open pages
+chrome-devtools_new_page                # Open new tab
+  url: "http://localhost:5173"
+chrome-devtools_take_snapshot           # Capture page structure
+```
+
+#### 2. Verify WASM initialization
+```
+chrome-devtools_list_console_messages   # Check for errors
+  types: ["error", "warn", "log"]
+chrome-devtools_get_console_message     # Get specific message details
+  msgid: <id>
+```
+
+#### 3. Interact with the terminal
+```
+chrome-devtools_take_snapshot           # Find terminal input element
+chrome-devtools_click                   # Click on terminal
+  uid: "<terminal-uid>"
+chrome-devtools_fill                    # Type command
+  uid: "<input-uid>"
+  value: "task add Test WASM task"
+chrome-devtools_press_key               # Submit command
+  key: "Enter"
+```
+
+#### 4. Verify task appears in UI
+```
+chrome-devtools_wait_for                # Wait for text to appear
+  text: "Test WASM task"
+  timeout: 5000
+chrome-devtools_take_screenshot         # Capture UI state
+  filePath: "/tmp/taskwarrior-test.png"
+```
+
+#### 5. Check IndexedDB persistence
+```
+chrome-devtools_evaluate_script         # Query IndexedDB
+  function: |
+    async () => {
+      const dbs = await indexedDB.databases();
+      return dbs.map(db => db.name);
+    }
+```
+
+#### 6. Test navigation and interactions
+```
+chrome-devtools_click                   # Click task checkbox
+  uid: "<checkbox-uid>"
+chrome-devtools_hover                   # Hover over elements
+  uid: "<element-uid>"
+chrome-devtools_take_snapshot           # Verify state changed
+```
+
+#### 7. Monitor network requests (if sync enabled)
+```
+chrome-devtools_list_network_requests   # List all requests
+  resourceTypes: ["fetch", "xhr"]
+chrome-devtools_get_network_request     # Get request details
+  reqid: <id>
+```
+
+### Test Checklist
+
+- [ ] Application loads without errors
+- [ ] WASM module initializes (check console)
+- [ ] Terminal accepts input
+- [ ] `task add` creates tasks visible in UI
+- [ ] Tasks show urgency scores
+- [ ] `task list` displays tasks
+- [ ] `task <id> done` completes tasks
+- [ ] Data persists after page refresh
+- [ ] Config file appears in IndexedDB (`/home/web_user/.taskrc`)
+- [ ] No console errors during normal operation
+
+### Common Issues
+
+**WASM fails to load**:
+- Check `web/public/task.wasm` exists
+- Verify MIME types: DevTools → Network → task.wasm → Headers
+- Should be `application/wasm`
+
+**Terminal doesn't respond**:
+- Check xterm.js loaded: DevTools → Sources → `node_modules/xterm`
+- Verify PTY bridge: Console should show PTY initialization
+
+**Tasks don't persist**:
+- Check IndexedDB: DevTools → Application → Storage → IndexedDB
+- Should see database with `/home/web_user/` paths
+- Verify `FS.syncfs()` is called after commands
+
+**Build artifacts not found**:
+- Run `nix build .#wasm-binary` first
+- Check `result/task.js` and `result/task.wasm` exist
+- Copy to `web/public/` if using dev server
+
+**Layer 4 build taking too long**:
+- Should only take 2-3 minutes if Layer 3 is cached
+- If taking 15+ minutes, Layer 3 might be rebuilding
+- Check: `nix-store -q --references result` to see what's cached
+- Verify git tree is clean or use `--impure` flag
+
+**npm run dev fails**:
+- Ensure `web/public/task.js` and `task.wasm` exist
+- Run `nix build .#wasm-binary` first if missing
+- Check node version: `node --version` (should be 18+)
+- Clear cache: `rm -rf web/node_modules web/.vite` and reinstall
 
 ## Future Optimizations
 
