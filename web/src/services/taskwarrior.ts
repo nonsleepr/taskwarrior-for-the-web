@@ -296,6 +296,135 @@ class TaskService {
       });
     });
   }
+
+  public async setDueDate(uuid: string, dueDate: string | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify due:${dueDate || ''}`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async setScheduledDate(uuid: string, scheduled: string | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify scheduled:${scheduled || ''}`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async setWaitDate(uuid: string, wait: string | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify wait:${wait || ''}`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async startTask(uuid: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} start`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async stopTask(uuid: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} stop`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async modifyDescription(uuid: string, description: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const safeDesc = description.replace(/'/g, "'\\''");
+      const cmd = `task ${uuid} modify '${safeDesc}'`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async deleteTask(uuid: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} delete`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
+
+  public async addDependency(uuid: string, dependsOnUuid: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify depends:${dependsOnUuid}`;
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
+      await new Promise<void>((resolve, reject) => {
+        window.Module.FS.syncfs(false, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    });
+  }
 }
 
 export const taskService = TaskService.getInstance();

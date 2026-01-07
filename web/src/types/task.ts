@@ -9,10 +9,14 @@ export interface Task {
   start?: string;
   end?: string;
   due?: string;
+  scheduled?: string;
+  wait?: string;
+  until?: string;
   project?: string;
   priority?: string;
   tags?: string[];
   urgency?: number;
+  depends?: string;
   annotations?: Array<{
     entry: string;
     description: string;

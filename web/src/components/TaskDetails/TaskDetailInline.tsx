@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Task } from '../../types/task';
-import { Trash2, Plus } from 'lucide-react';
+import { Trash2, Plus, Edit2, Check, X, Play, Square, Calendar } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
 
@@ -12,6 +12,35 @@ interface TaskDetailInlineProps {
 export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpdate }) => {
   const [newAnnotation, setNewAnnotation] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [editedDescription, setEditedDescription] = useState(task.description);
+  const [isEditingDue, setIsEditingDue] = useState(false);
+  const [editedDue, setEditedDue] = useState('');
+  const [isEditingScheduled, setIsEditingScheduled] = useState(false);
+  const [editedScheduled, setEditedScheduled] = useState('');
+  const [isEditingWait, setIsEditingWait] = useState(false);
+  const [editedWait, setEditedWait] = useState('');
+
+  const formatDateForInput = (dateStr?: string): string => {
+    if (!dateStr) return '';
+    try {
+      // TaskWarrior format: 20260107T213000Z
+      const formatted = dateStr.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3');
+      return formatted;
+    } catch (e) {
+      return '';
+    }
+  };
+
+  const formatDateForDisplay = (dateStr?: string): string => {
+    if (!dateStr) return '-';
+    try {
+      const date = new Date(dateStr.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3T$4:$5:$6Z'));
+      return date.toLocaleDateString();
+    } catch (e) {
+      return '-';
+    }
+  };
 
   const handleAddAnnotation = async () => {
     if (!newAnnotation.trim()) return;
@@ -42,9 +71,183 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
     }
   };
 
+  const handleSaveDescription = async () => {
+    if (!editedDescription.trim()) return;
+    
+    setIsSubmitting(true);
+    try {
+      await taskService.modifyDescription(task.uuid, editedDescription);
+      setIsEditingDescription(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to modify description:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteTask = async () => {
+    if (!confirm('Are you sure you want to delete this task? This action cannot be undone.')) return;
+    
+    setIsSubmitting(true);
+    try {
+      await taskService.deleteTask(task.uuid);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStartTask = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.startTask(task.uuid);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to start task:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStopTask = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.stopTask(task.uuid);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to stop task:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveDueDate = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.setDueDate(task.uuid, editedDue || undefined);
+      setIsEditingDue(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to set due date:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveScheduled = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.setScheduledDate(task.uuid, editedScheduled || undefined);
+      setIsEditingScheduled(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to set scheduled date:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveWait = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.setWaitDate(task.uuid, editedWait || undefined);
+      setIsEditingWait(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to set wait date:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="p-6 bg-surface border-t border-border cursor-default" onClick={(e) => e.stopPropagation()}>
       <div className="space-y-6">
+        {/* Description Editor */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-secondary text-sm">Description</span>
+            {!isEditingDescription ? (
+              <button
+                onClick={() => {
+                  setEditedDescription(task.description);
+                  setIsEditingDescription(true);
+                }}
+                className="text-secondary hover:text-accent transition-colors p-1"
+                title="Edit description"
+              >
+                <Edit2 size={14} />
+              </button>
+            ) : null}
+          </div>
+          {isEditingDescription ? (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={editedDescription}
+                onChange={(e) => setEditedDescription(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSaveDescription();
+                  if (e.key === 'Escape') setIsEditingDescription(false);
+                }}
+                className="flex-1 px-3 py-2 text-sm border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent bg-card text-primary"
+                disabled={isSubmitting}
+                autoFocus
+              />
+              <button
+                onClick={handleSaveDescription}
+                disabled={isSubmitting}
+                className="px-3 py-2 bg-accent text-inverted rounded-md hover:opacity-90 transition-opacity"
+              >
+                <Check size={18} />
+              </button>
+              <button
+                onClick={() => setIsEditingDescription(false)}
+                disabled={isSubmitting}
+                className="px-3 py-2 bg-card border border-border text-primary rounded-md hover:bg-surface transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          ) : (
+            <div className="text-primary font-medium"><Linkify text={task.description} /></div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2 flex-wrap">
+          {!task.start ? (
+            <button
+              onClick={handleStartTask}
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-accent text-inverted rounded-md hover:opacity-90 transition-opacity flex items-center gap-2 text-sm"
+            >
+              <Play size={16} />
+              Start Task
+            </button>
+          ) : (
+            <button
+              onClick={handleStopTask}
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-card border border-accent text-accent rounded-md hover:bg-surface transition-colors flex items-center gap-2 text-sm"
+            >
+              <Square size={16} />
+              Stop Task
+            </button>
+          )}
+          <button
+            onClick={handleDeleteTask}
+            disabled={isSubmitting}
+            className="px-4 py-2 bg-card border border-border text-sol-red rounded-md hover:bg-surface transition-colors flex items-center gap-2 text-sm"
+          >
+            <Trash2 size={16} />
+            Delete Task
+          </button>
+        </div>
+
         {/* Meta Info Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4 text-sm">
           <div>
@@ -53,7 +256,12 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
           </div>
           <div>
             <span className="text-secondary block mb-1">Status</span>
-            <span className="font-medium text-primary capitalize">{task.status}</span>
+            <span className="font-medium text-primary capitalize">
+              {task.status}
+              {task.start && task.status === 'pending' && (
+                <span className="ml-2 text-accent text-xs">(active)</span>
+              )}
+            </span>
           </div>
           <div>
             <span className="text-secondary block mb-1">Priority</span>
@@ -66,15 +274,148 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
           <div>
             <span className="text-secondary block mb-1">Entered</span>
             <span className="font-medium text-primary">
-              {task.entry ? new Date(task.entry.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3T$4:$5:$6Z')).toLocaleDateString() : '-'}
+              {formatDateForDisplay(task.entry)}
             </span>
           </div>
+          
+          {/* Due Date with Editor */}
           <div>
-            <span className="text-secondary block mb-1">Due</span>
-            <span className="font-medium text-primary">
-              {task.due ? new Date(task.due.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3T$4:$5:$6Z')).toLocaleDateString() : '-'}
-            </span>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-secondary">Due</span>
+              {!isEditingDue && (
+                <button
+                  onClick={() => {
+                    setEditedDue(formatDateForInput(task.due));
+                    setIsEditingDue(true);
+                  }}
+                  className="text-secondary hover:text-accent transition-colors"
+                  title="Edit due date"
+                >
+                  <Calendar size={12} />
+                </button>
+              )}
+            </div>
+            {isEditingDue ? (
+              <div className="flex gap-1">
+                <input
+                  type="date"
+                  value={editedDue}
+                  onChange={(e) => setEditedDue(e.target.value)}
+                  className="w-full px-2 py-1 text-xs border border-border rounded focus:ring-1 focus:ring-accent bg-card text-primary"
+                  disabled={isSubmitting}
+                />
+                <button onClick={handleSaveDueDate} className="text-accent hover:opacity-80" disabled={isSubmitting}>
+                  <Check size={14} />
+                </button>
+                <button onClick={() => setIsEditingDue(false)} className="text-secondary hover:text-primary" disabled={isSubmitting}>
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <span className="font-medium text-primary">
+                {formatDateForDisplay(task.due)}
+              </span>
+            )}
           </div>
+
+          {/* Scheduled Date with Editor */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-secondary">Scheduled</span>
+              {!isEditingScheduled && (
+                <button
+                  onClick={() => {
+                    setEditedScheduled(formatDateForInput(task.scheduled));
+                    setIsEditingScheduled(true);
+                  }}
+                  className="text-secondary hover:text-accent transition-colors"
+                  title="Edit scheduled date"
+                >
+                  <Calendar size={12} />
+                </button>
+              )}
+            </div>
+            {isEditingScheduled ? (
+              <div className="flex gap-1">
+                <input
+                  type="date"
+                  value={editedScheduled}
+                  onChange={(e) => setEditedScheduled(e.target.value)}
+                  className="w-full px-2 py-1 text-xs border border-border rounded focus:ring-1 focus:ring-accent bg-card text-primary"
+                  disabled={isSubmitting}
+                />
+                <button onClick={handleSaveScheduled} className="text-accent hover:opacity-80" disabled={isSubmitting}>
+                  <Check size={14} />
+                </button>
+                <button onClick={() => setIsEditingScheduled(false)} className="text-secondary hover:text-primary" disabled={isSubmitting}>
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <span className="font-medium text-primary">
+                {formatDateForDisplay(task.scheduled)}
+              </span>
+            )}
+          </div>
+
+          {/* Wait Date with Editor */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-secondary">Wait</span>
+              {!isEditingWait && (
+                <button
+                  onClick={() => {
+                    setEditedWait(formatDateForInput(task.wait));
+                    setIsEditingWait(true);
+                  }}
+                  className="text-secondary hover:text-accent transition-colors"
+                  title="Edit wait date"
+                >
+                  <Calendar size={12} />
+                </button>
+              )}
+            </div>
+            {isEditingWait ? (
+              <div className="flex gap-1">
+                <input
+                  type="date"
+                  value={editedWait}
+                  onChange={(e) => setEditedWait(e.target.value)}
+                  className="w-full px-2 py-1 text-xs border border-border rounded focus:ring-1 focus:ring-accent bg-card text-primary"
+                  disabled={isSubmitting}
+                />
+                <button onClick={handleSaveWait} className="text-accent hover:opacity-80" disabled={isSubmitting}>
+                  <Check size={14} />
+                </button>
+                <button onClick={() => setIsEditingWait(false)} className="text-secondary hover:text-primary" disabled={isSubmitting}>
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <span className="font-medium text-primary">
+                {formatDateForDisplay(task.wait)}
+              </span>
+            )}
+          </div>
+
+          {task.start && (
+            <div>
+              <span className="text-secondary block mb-1">Started</span>
+              <span className="font-medium text-accent">
+                {formatDateForDisplay(task.start)}
+              </span>
+            </div>
+          )}
+
+          {task.depends && (
+            <div className="col-span-2">
+              <span className="text-secondary block mb-1">Depends On</span>
+              <span className="font-mono text-xs text-accent break-all">
+                {task.depends}
+              </span>
+            </div>
+          )}
+
           <div className="col-span-2">
             <span className="text-secondary block mb-1">UUID</span>
             <span className="font-mono text-xs text-secondary break-all select-all">
@@ -106,7 +447,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
               {task.annotations.map((ann, idx) => (
                 <li key={idx} className="text-sm text-primary bg-card border border-border p-3 rounded relative group">
                   <span className="text-secondary text-xs block mb-1">
-                    {new Date(ann.entry.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3T$4:$5:$6Z')).toLocaleDateString()}
+                    {formatDateForDisplay(ann.entry)}
                   </span>
                   <div className="pr-8"><Linkify text={ann.description} /></div>
                   

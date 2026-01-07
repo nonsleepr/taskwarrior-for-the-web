@@ -213,7 +213,7 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
           <Folder size={14} />
         </button>
 
-        {breadcrumbs.map((crumb, index) => {
+        {breadcrumbs.map((crumb) => {
           const isSelected = crumb.path === currentProject;
 
           return (
