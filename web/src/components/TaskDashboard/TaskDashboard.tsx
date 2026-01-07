@@ -170,10 +170,81 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
     const handleRefresh = () => refreshTasks();
     window.addEventListener('taskwarrior-refresh', handleRefresh);
     
+    // Keyboard shortcuts
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore shortcuts when typing in input fields
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      // Ctrl/Cmd + K: Open terminal
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        onOpenTerminal();
+      }
+
+      // Ctrl/Cmd + ,: Open settings
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        setIsSettingsOpen(true);
+      }
+
+      // Ctrl/Cmd + R: Refresh tasks
+      if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+        e.preventDefault();
+        refreshTasks();
+      }
+
+      // C: Toggle show completed
+      if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setShowCompleted(prev => !prev);
+      }
+
+      // /: Focus search
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[placeholder*="Filter"]') as HTMLInputElement;
+        if (searchInput) searchInput.focus();
+      }
+
+      // Escape: Clear selection
+      if (e.key === 'Escape') {
+        setSelectedTask(null);
+      }
+
+      // J/K: Navigate tasks (vim-style)
+      if (e.key === 'j' || e.key === 'k') {
+        e.preventDefault();
+        const currentIndex = selectedTask ? tasks.findIndex(t => t.uuid === selectedTask.uuid) : -1;
+        
+        if (e.key === 'j' && currentIndex < tasks.length - 1) {
+          // Next task
+          setSelectedTask(tasks[currentIndex + 1] || tasks[0]);
+        } else if (e.key === 'k' && currentIndex > 0) {
+          // Previous task
+          setSelectedTask(tasks[currentIndex - 1]);
+        } else if (e.key === 'j' && currentIndex === -1 && tasks.length > 0) {
+          // Select first task if none selected
+          setSelectedTask(tasks[0]);
+        }
+      }
+
+      // X: Toggle task status
+      if (e.key === 'x' && selectedTask) {
+        e.preventDefault();
+        handleToggleStatus(selectedTask);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    
     return () => {
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [selectedTask, tasks, showCompleted]);
 
   return (
     <div className="flex flex-col h-screen bg-background text-primary">
