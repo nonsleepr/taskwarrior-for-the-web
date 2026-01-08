@@ -4,8 +4,9 @@ import { TagList } from '../Tags/TagList';
 import { TaskList } from '../TaskList/TaskList';
 import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
+import { Sidebar } from '../Sidebar/Sidebar';
 import { Task } from '../../types/task';
-import { CheckSquare, Settings } from 'lucide-react';
+import { CheckSquare, Settings, Menu } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,6 +24,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const refreshTasks = async () => {
     try {
@@ -251,6 +253,15 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
       {/* Header */}
       <header className="bg-card shadow-sm px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-2 md:gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="md:hidden rounded-full h-8 w-8"
+            title="Toggle sidebar"
+          >
+            <Menu size={18} />
+          </Button>
           <h1 className="text-lg md:text-xl font-semibold text-accent flex items-center gap-2">
             <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
             <span className="hidden sm:inline">Taskwarrior</span>
@@ -285,6 +296,17 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
             </Button>
           </div>
         </header>
+
+      {/* Content Area with Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        <Sidebar
+          tasks={tasks}
+          currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
+          onSelectProject={handleAddProjectFilter}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          showCompleted={showCompleted}
+        />
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
@@ -339,6 +361,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
           </div>
         </div>
       </main>
+      </div>
 
       {/* Floating Terminal Button - All screens */}
       <Button
