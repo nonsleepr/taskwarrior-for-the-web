@@ -100,7 +100,7 @@ export const BasicFieldsSection: React.FC<BasicFieldsSectionProps> = ({
               <SelectTrigger className="font-mono">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[900]">
                 <SelectItem value="__none__">None</SelectItem>
                 {project && !existingProjects.includes(project) && (
                   <SelectItem value={project}>{project}</SelectItem>
@@ -162,7 +162,7 @@ export const BasicFieldsSection: React.FC<BasicFieldsSectionProps> = ({
             <SelectTrigger className="font-mono">
               <SelectValue placeholder="None" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[900]">
               <SelectItem value="__none__">None</SelectItem>
               <SelectItem value="H">High (H)</SelectItem>
               <SelectItem value="M">Medium (M)</SelectItem>

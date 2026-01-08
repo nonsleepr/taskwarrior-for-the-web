@@ -63,7 +63,7 @@ export const RecurrenceSection: React.FC<RecurrenceSectionProps> = ({
           <SelectTrigger className="font-mono">
             <SelectValue placeholder="No recurrence" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="z-[900]">
             {RECURRENCE_PATTERNS.map((pattern) => (
               <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
                 {pattern.label}

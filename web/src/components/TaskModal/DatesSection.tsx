@@ -73,7 +73,7 @@ export const DatesSection: React.FC<DatesSectionProps> = ({
               {dueDate || 'No due date'}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className={tuiPopover} align="start">
+          <PopoverContent className={`${tuiPopover} z-[900]`} align="start">
             <Calendar
               mode="single"
               selected={parseDateForCalendar(dueDate)}
@@ -119,7 +119,7 @@ export const DatesSection: React.FC<DatesSectionProps> = ({
               {scheduledDate || '-'}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className={tuiPopover} align="start">
+          <PopoverContent className={`${tuiPopover} z-[900]`} align="start">
             <Calendar
               mode="single"
               selected={parseDateForCalendar(scheduledDate || '')}
@@ -147,7 +147,7 @@ export const DatesSection: React.FC<DatesSectionProps> = ({
               {waitDate || '-'}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className={tuiPopover} align="start">
+          <PopoverContent className={`${tuiPopover} z-[900]`} align="start">
             <Calendar
               mode="single"
               selected={parseDateForCalendar(waitDate || '')}
@@ -175,7 +175,7 @@ export const DatesSection: React.FC<DatesSectionProps> = ({
               {untilDate || '-'}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className={tuiPopover} align="start">
+          <PopoverContent className={`${tuiPopover} z-[900]`} align="start">
             <Calendar
               mode="single"
               selected={parseDateForCalendar(untilDate || '')}
