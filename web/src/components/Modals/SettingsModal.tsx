@@ -327,7 +327,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             
             {/* Content */}
             <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
-              <TabsContent value="settings" className="flex-1 overflow-hidden p-4 md:p-6 m-0 data-[state=inactive]:hidden flex flex-col">
+              <TabsContent value="settings" className="flex-1 p-4 md:p-6 m-0 data-[state=inactive]:hidden flex flex-col min-h-0">
                 {error && (
                   <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive flex-shrink-0">
                     {error}
@@ -348,7 +348,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Use absolute positioning when hidden to remove from flex flow */}
               <div 
                 ref={terminalRef}
-                className={`overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
+                className={`overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0 p-4 md:p-6' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
               />
             </div>
           </Tabs>
