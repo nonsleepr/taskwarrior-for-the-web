@@ -40,7 +40,7 @@ const ProjectNode: React.FC<ProjectNodeProps> = ({
     <div>
       <button
         className={clsx(
-          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors flex items-center gap-1 leading-relaxed",
+          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors leading-relaxed",
           isSelected && "bg-surface font-medium"
         )}
         style={{ paddingLeft: `${paddingLeft}px` }}
@@ -51,8 +51,7 @@ const ProjectNode: React.FC<ProjectNodeProps> = ({
           if (window.innerWidth < 768) onClose();
         }}
       >
-        {hasChildren && <span className="text-secondary select-none">▾</span>}
-        <span className="flex-1">{child._name}</span>
+        {child._name}
       </button>
       
       {hasChildren && (
