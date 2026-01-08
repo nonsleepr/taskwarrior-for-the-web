@@ -22,6 +22,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
   const [editedScheduled, setEditedScheduled] = useState('');
   const [isEditingWait, setIsEditingWait] = useState(false);
   const [editedWait, setEditedWait] = useState('');
+  const [newTag, setNewTag] = useState('');
+  const [newProject, setNewProject] = useState('');
 
   const formatDateForInput = (dateStr?: string): string => {
     if (!dateStr) return '';
@@ -165,6 +167,60 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
     }
   };
 
+  const handleAddTag = async () => {
+    if (!newTag.trim()) return;
+    
+    setIsSubmitting(true);
+    try {
+      await taskService.assignTag(task.uuid, newTag.trim());
+      setNewTag('');
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to add tag:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRemoveTag = async (tag: string) => {
+    setIsSubmitting(true);
+    try {
+      await taskService.removeTag(task.uuid, tag);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to remove tag:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSetProject = async () => {
+    if (!newProject.trim()) return;
+    
+    setIsSubmitting(true);
+    try {
+      await taskService.assignProject(task.uuid, newProject.trim());
+      setNewProject('');
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to set project:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRemoveProject = async () => {
+    setIsSubmitting(true);
+    try {
+      await taskService.removeProject(task.uuid);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to remove project:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="p-6 bg-surface border-t border-border cursor-default" onClick={(e) => e.stopPropagation()}>
       <div className="space-y-6">
@@ -251,6 +307,49 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
             <Trash2 size={16} />
             Delete Task
           </Button>
+        </div>
+
+        {/* Project Section */}
+        <div>
+          <span className="text-secondary block text-sm mb-2">Project</span>
+          
+          {task.project && (
+            <div className="flex items-center gap-2 mb-3">
+              <span className="px-3 py-1 bg-surface text-accent text-sm rounded-md">
+                {task.project}
+              </span>
+              <Button
+                onClick={handleRemoveProject}
+                disabled={isSubmitting}
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2"
+              >
+                <X size={14} />
+              </Button>
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <Input
+              type="text"
+              value={newProject}
+              onChange={(e) => setNewProject(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSetProject()}
+              placeholder={task.project ? "Change project..." : "Add a project..."}
+              disabled={isSubmitting}
+              className="flex-1"
+            />
+            <Button
+              onClick={handleSetProject}
+              disabled={isSubmitting || !newProject.trim()}
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <Plus size={16} />
+              {task.project ? "Change" : "Add"}
+            </Button>
+          </div>
         </div>
 
         {/* Meta Info Grid */}
@@ -430,18 +529,48 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
         </div>
 
         {/* Tags */}
-        {task.tags && task.tags.length > 0 && (
-          <div>
-            <span className="text-secondary block text-sm mb-2">Tags</span>
-            <div className="flex flex-wrap gap-2">
+        <div>
+          <span className="text-secondary block text-sm mb-2">Tags</span>
+          
+          {task.tags && task.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-3">
               {task.tags.map(tag => (
-                <span key={tag} className="px-2 py-1 bg-surface text-accent text-sm rounded-md">
+                <span key={tag} className="px-2 py-1 bg-surface text-accent text-sm rounded-md group/tag relative hover:bg-highlight">
                   {tag}
+                  <button
+                    onClick={() => handleRemoveTag(tag)}
+                    className="ml-2 text-secondary hover:text-sol-red opacity-0 group-hover/tag:opacity-100 transition-opacity"
+                    title="Remove tag"
+                    disabled={isSubmitting}
+                  >
+                    <X size={12} />
+                  </button>
                 </span>
               ))}
             </div>
+          )}
+
+          <div className="flex gap-2">
+            <Input
+              type="text"
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
+              placeholder="Add a tag..."
+              disabled={isSubmitting}
+              className="flex-1"
+            />
+            <Button
+              onClick={handleAddTag}
+              disabled={isSubmitting || !newTag.trim()}
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <Plus size={16} />
+              Add
+            </Button>
           </div>
-        )}
+        </div>
 
         {/* Annotations */}
         <div>
