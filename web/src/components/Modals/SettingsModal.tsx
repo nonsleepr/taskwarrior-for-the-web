@@ -276,10 +276,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       
       {/* HUD Panel - always rendered, just positioned off-screen when closed */}
       <div 
-        className={`fixed left-0 right-0 z-[1000] flex justify-center ${isOpen ? 'top-0 animate-in slide-in-from-top duration-300' : ''}`}
+        className={`fixed inset-0 z-[1000] flex items-center justify-center ${isOpen ? 'animate-in fade-in duration-300' : ''}`}
         style={!isOpen ? { top: '-9999px' } : undefined}
       >
-        <div className="bg-card border-2 border-border w-full max-w-6xl mx-4 mt-4 flex flex-col max-h-[85vh] shadow-2xl">
+        <div className="bg-card border-2 border-border w-full max-w-6xl mx-4 my-4 flex flex-col max-h-[85vh] shadow-2xl">
           {/* Header */}
           <div className="px-4 md:px-6 py-3 md:py-4 bg-card flex justify-between items-center border-b-2 border-border flex-shrink-0">
             <div>
@@ -305,9 +305,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <Tabs 
             value={activeTab} 
             onValueChange={(value) => setActiveTab(value as TabType)}
-            className={tuiTabs}
+            className={`${tuiTabs} flex-1 flex flex-col min-h-0 overflow-hidden`}
           >
-            <TabsList className={`${tuiTabsList} w-full justify-start gap-2 px-4 md:px-6 border-b-2 border-border rounded-none h-auto bg-muted p-0`}>
+            <TabsList className={`${tuiTabsList} w-full justify-start gap-2 px-4 md:px-6 border-b-2 border-border rounded-none h-auto bg-muted p-0 flex-shrink-0`}>
               <TabsTrigger 
                 value="settings" 
                 className={`${tuiTabsTrigger} gap-2`}
@@ -327,9 +327,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             
             {/* Content */}
             <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
-              <TabsContent value="settings" className="flex-1 overflow-y-auto p-4 md:p-6 m-0 data-[state=inactive]:hidden">
+              <TabsContent value="settings" className="flex-1 overflow-hidden p-4 md:p-6 m-0 data-[state=inactive]:hidden flex flex-col">
                 {error && (
-                  <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive">
+                  <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive flex-shrink-0">
                     {error}
                   </div>
                 )}
@@ -338,7 +338,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={config}
                   onChange={(e) => setConfig(e.target.value)}
                   spellCheck={false}
-                  className="w-full h-64 md:h-96 font-mono text-xs sm:text-sm resize-none"
+                  className="w-full flex-1 font-mono text-xs sm:text-sm resize-none"
                   disabled={isLoading}
                 />
               </TabsContent>
@@ -347,8 +347,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
               <div 
                 ref={terminalRef}
-                className={`flex-1 p-2 overflow-hidden bg-background ${activeTab === 'terminal' ? '' : 'hidden'}`}
-                style={{ minHeight: '400px' }}
+                className={`flex-1 p-2 overflow-hidden bg-background min-h-0 ${activeTab === 'terminal' ? '' : 'hidden'}`}
               />
             </div>
           </Tabs>
