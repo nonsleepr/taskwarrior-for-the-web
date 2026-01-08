@@ -430,6 +430,19 @@ class TaskService {
   }
 
   /**
+   * Remove a dependency from a task
+   * @param uuid Task UUID
+   * @param dependsOnUuid UUID of the dependency to remove
+   */
+  public async removeDependency(uuid: string, dependsOnUuid: string): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify depends:-${dependsOnUuid}`;
+      await this.executeWithTerminalOutput(cmd);
+    });
+  }
+
+  /**
    * Check if sync is configured by looking for sync.server.url or sync.server.origin
    */
   public async isSyncConfigured(): Promise<boolean> {

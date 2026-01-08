@@ -1,6 +1,6 @@
 import React from 'react';
 import { Task } from '../../types/task';
-import { X } from 'lucide-react';
+import { X, Link, ArrowUp } from 'lucide-react';
 import clsx from 'clsx';
 import { Linkify } from '../../utils/text';
 import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
@@ -43,6 +43,26 @@ export const TaskList: React.FC<TaskListProps> = ({
 }) => {
   const [draggedOverTaskId, setDraggedOverTaskId] = React.useState<string | null>(null);
   const [parent] = useAutoAnimate();
+
+  // Build a map of reverse dependencies (tasks that depend on each task)
+  const reverseDependencyMap = React.useMemo(() => {
+    const map = new Map<string, number>();
+    tasks.forEach(t => {
+      if (t.depends) {
+        const deps = t.depends.split(',').map(d => d.trim());
+        deps.forEach(depUuid => {
+          map.set(depUuid, (map.get(depUuid) || 0) + 1);
+        });
+      }
+    });
+    return map;
+  }, [tasks]);
+
+  // Helper to count dependencies for a task
+  const getDependencyCount = (task: Task) => {
+    if (!task.depends) return 0;
+    return task.depends.split(',').filter(d => d.trim()).length;
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -229,6 +249,26 @@ export const TaskList: React.FC<TaskListProps> = ({
                     </button>
                   </span>
                 ))}
+                
+                {/* Dependency indicators */}
+                {getDependencyCount(task) > 0 && (
+                  <span
+                    className="text-sol-orange bg-surface px-1.5 py-0.5 border border-border flex items-center gap-0.5"
+                    title={`Depends on ${getDependencyCount(task)} task(s)`}
+                  >
+                    <Link size={10} />
+                    <span>{getDependencyCount(task)}</span>
+                  </span>
+                )}
+                {reverseDependencyMap.get(task.uuid) && (
+                  <span
+                    className="text-sol-cyan bg-surface px-1.5 py-0.5 border border-border flex items-center gap-0.5"
+                    title={`${reverseDependencyMap.get(task.uuid)} task(s) depend on this`}
+                  >
+                    <ArrowUp size={10} />
+                    <span>{reverseDependencyMap.get(task.uuid)}</span>
+                  </span>
+                )}
               </div>
             </div>
             

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Task } from '../../types/task';
-import { Trash2, Plus, Check, X, Calendar as CalendarIcon, Repeat } from 'lucide-react';
+import { Trash2, Plus, Check, X, Calendar as CalendarIcon, Repeat, Link, Unlink } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
 import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
@@ -58,6 +58,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
   const [showCustomProjectInput, setShowCustomProjectInput] = useState(false);
   const [editedRecur, setEditedRecur] = useState(task.recur || '');
   const [showCustomRecurInput, setShowCustomRecurInput] = useState(false);
+  const [showDependencyPicker, setShowDependencyPicker] = useState(false);
+  const [dependencySearch, setDependencySearch] = useState('');
   
   // Alert dialog state
   const [deleteAnnotationDialog, setDeleteAnnotationDialog] = useState<{ isOpen: boolean; text?: string }>({ isOpen: false });
@@ -84,6 +86,51 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     });
     return Array.from(tags).sort();
   }, [tasks]);
+
+  // Parse current dependencies (comma-separated UUIDs)
+  const currentDependencies = useMemo(() => {
+    if (!task.depends) return [];
+    return task.depends.split(',').map(d => d.trim()).filter(d => d);
+  }, [task.depends]);
+
+  // Get dependency task details
+  const dependencyTasks = useMemo(() => {
+    return currentDependencies
+      .map(uuid => tasks.find(t => t.uuid === uuid))
+      .filter((t): t is Task => t !== undefined);
+  }, [currentDependencies, tasks]);
+
+  // Find tasks that depend on this task (reverse dependencies)
+  const reverseDependencies = useMemo(() => {
+    return tasks.filter(t => {
+      if (!t.depends) return false;
+      const deps = t.depends.split(',').map(d => d.trim());
+      return deps.includes(task.uuid);
+    });
+  }, [tasks, task.uuid]);
+
+  // Available tasks for dependency picker (exclude self and current dependencies)
+  const availableForDependency = useMemo(() => {
+    const currentDepSet = new Set(currentDependencies);
+    return tasks.filter(t => 
+      t.uuid !== task.uuid && 
+      !currentDepSet.has(t.uuid) &&
+      t.status === 'pending'
+    );
+  }, [tasks, task.uuid, currentDependencies]);
+
+  // Filter available tasks by search
+  const filteredDependencyTasks = useMemo(() => {
+    if (!dependencySearch.trim()) return availableForDependency.slice(0, 10);
+    const search = dependencySearch.toLowerCase();
+    return availableForDependency
+      .filter(t => 
+        t.description.toLowerCase().includes(search) ||
+        t.project?.toLowerCase().includes(search) ||
+        t.tags?.some(tag => tag.toLowerCase().includes(search))
+      )
+      .slice(0, 10);
+  }, [availableForDependency, dependencySearch]);
 
   const handleAddAnnotation = async () => {
     if (!newAnnotation.trim()) return;
@@ -337,6 +384,32 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     } finally {
       setIsSubmitting(false);
       setShowCustomRecurInput(false);
+    }
+  };
+
+  const handleAddDependency = async (depUuid: string) => {
+    setIsSubmitting(true);
+    try {
+      await taskService.addDependency(task.uuid, depUuid);
+      setDependencySearch('');
+      setShowDependencyPicker(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to add dependency:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRemoveDependency = async (depUuid: string) => {
+    setIsSubmitting(true);
+    try {
+      await taskService.removeDependency(task.uuid, depUuid);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to remove dependency:', error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -595,51 +668,171 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               </div>
             )}
 
-            {task.depends && (
+            {task.parent && (
               <div className="col-span-2">
-                <span className="text-secondary block mb-1">Depends On</span>
+                <span className="text-secondary block mb-1">Parent Task</span>
                 <span className="font-mono text-xs text-accent break-all">
-                  {task.depends}
+                  {task.parent}
                 </span>
               </div>
             )}
 
-            {/* Recurrence - Editable for non-child tasks */}
-            <div className="col-span-2">
-              <span className="text-secondary block mb-1 flex items-center gap-1">
-                <Repeat size={12} />
-                Recurrence
+            <div className="col-span-4">
+              <span className="text-secondary block mb-1">UUID</span>
+              <span className="font-mono text-xs text-secondary select-all">
+                {task.uuid}
               </span>
-              {task.parent ? (
-                // Child of a recurring task - show read-only
-                <span className="font-medium text-accent text-xs">
-                  {task.recur || '-'} (inherited from parent)
-                </span>
-              ) : !showCustomRecurInput ? (
-                <Select 
-                  value={editedRecur || '__none__'} 
-                  onValueChange={(v) => handleRecurSelectChange(v === '__none__' ? '' : v)} 
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="w-full h-7 text-xs">
-                    <SelectValue placeholder="No recurrence" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RECURRENCE_PATTERNS.map((pattern) => (
-                      <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
-                        {pattern.label}
-                      </SelectItem>
-                    ))}
-                    <div className="border-t border-border my-1" />
-                    <SelectItem value="__custom__">
-                      <span className="flex items-center gap-2">
-                        <Plus size={12} />
-                        Custom...
+            </div>
+          </div>
+
+          {/* Dependencies Section */}
+          <div>
+            <span className="text-secondary block text-sm mb-2 flex items-center gap-1">
+              <Link size={14} />
+              Dependencies
+            </span>
+            
+            {/* Current dependencies */}
+            {dependencyTasks.length > 0 ? (
+              <div className="space-y-2 mb-3">
+                {dependencyTasks.map(depTask => (
+                  <div 
+                    key={depTask.uuid} 
+                    className="flex items-center justify-between p-2 bg-card border border-border text-sm group"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <span className="text-primary truncate block">{depTask.description}</span>
+                      <span className="text-xs text-secondary">
+                        {depTask.project && <span className="mr-2">{depTask.project}</span>}
+                        <span className="font-mono">{depTask.uuid.slice(0, 8)}</span>
                       </span>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveDependency(depTask.uuid)}
+                      className="ml-2 text-secondary hover:text-sol-red opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                      title="Remove dependency"
+                      disabled={isSubmitting}
+                    >
+                      <Unlink size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-secondary italic mb-3">No dependencies</p>
+            )}
+
+            {/* Add dependency picker */}
+            {!showDependencyPicker ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDependencyPicker(true)}
+                disabled={isSubmitting || availableForDependency.length === 0}
+                className="flex items-center gap-1"
+              >
+                <Plus size={14} />
+                Add Dependency
+              </Button>
+            ) : (
+              <div className="space-y-2 p-3 border border-border bg-card">
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    value={dependencySearch}
+                    onChange={(e) => setDependencySearch(e.target.value)}
+                    placeholder="Search tasks..."
+                    disabled={isSubmitting}
+                    className="flex-1"
+                    autoFocus
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setShowDependencyPicker(false);
+                      setDependencySearch('');
+                    }}
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
+                <div className="max-h-48 overflow-y-auto space-y-1">
+                  {filteredDependencyTasks.length > 0 ? (
+                    filteredDependencyTasks.map(t => (
+                      <button
+                        key={t.uuid}
+                        onClick={() => handleAddDependency(t.uuid)}
+                        disabled={isSubmitting}
+                        className="w-full text-left p-2 hover:bg-highlight text-sm border border-transparent hover:border-accent transition-colors"
+                      >
+                        <span className="text-primary block truncate">{t.description}</span>
+                        <span className="text-xs text-secondary">
+                          {t.project && <span className="mr-2">{t.project}</span>}
+                          <span className="font-mono">{t.uuid.slice(0, 8)}</span>
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="text-sm text-secondary italic p-2">No matching tasks</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Reverse dependencies (tasks that depend on this one) */}
+            {reverseDependencies.length > 0 && (
+              <div className="mt-4">
+                <span className="text-secondary block text-xs mb-2">
+                  Tasks depending on this ({reverseDependencies.length}):
+                </span>
+                <div className="space-y-1">
+                  {reverseDependencies.map(t => (
+                    <div key={t.uuid} className="text-xs text-muted-foreground p-1 bg-muted/50">
+                      <span className="truncate block">{t.description}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Recurrence - Editable for non-child tasks */}
+          <div>
+            <span className="text-secondary block text-sm mb-2 flex items-center gap-1">
+              <Repeat size={14} />
+              Recurrence
+            </span>
+            {task.parent ? (
+              // Child of a recurring task - show read-only
+              <span className="font-medium text-accent text-sm">
+                {task.recur || '-'} (inherited from parent)
+              </span>
+            ) : !showCustomRecurInput ? (
+              <Select 
+                value={editedRecur || '__none__'} 
+                onValueChange={(v) => handleRecurSelectChange(v === '__none__' ? '' : v)} 
+                disabled={isSubmitting}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="No recurrence" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RECURRENCE_PATTERNS.map((pattern) => (
+                    <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
+                      {pattern.label}
                     </SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
+                  ))}
+                  <div className="border-t border-border my-1" />
+                  <SelectItem value="__custom__">
+                    <span className="flex items-center gap-2">
+                      <Plus size={12} />
+                      Custom...
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
                 <div className="flex gap-1">
                   <Input
                     type="text"
@@ -684,23 +877,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                   Note: Recurring tasks require a due date
                 </p>
               )}
-            </div>
-
-            {task.parent && (
-              <div className="col-span-2">
-                <span className="text-secondary block mb-1">Parent Task</span>
-                <span className="font-mono text-xs text-accent break-all">
-                  {task.parent}
-                </span>
-              </div>
-            )}
-
-            <div className="col-span-4">
-              <span className="text-secondary block mb-1">UUID</span>
-              <span className="font-mono text-xs text-secondary select-all">
-                {task.uuid}
-              </span>
-            </div>
           </div>
 
           {/* Tags */}

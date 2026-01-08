@@ -4,6 +4,14 @@ This document tracks planned improvements and features for the project.
 
 ## Refactoring & Tech Debt
 
+- [ ] **Unify Task Creation and Editing UI**
+  - Convert QuickAddTask modal into a unified TaskModal component
+  - Support both "create" and "edit" modes with same UI
+  - Replace inline TaskDetailInline editing with modal-based editing
+  - Click on task opens modal in edit mode
+  - Keyboard shortcut `n` opens modal in create mode
+  - Consolidate duplicate code (project picker, tags, priority, dates, recurrence)
+
 - [ ] **Remove unused components and dependencies**
   - Remove `ProjectPicker` component (`/web/src/components/ProjectPicker/`) - Sidebar handles project navigation
   - Remove `TagList` component (`/web/src/components/Tags/`) - Sidebar's tag cloud is used instead
@@ -73,15 +81,15 @@ This document tracks planned improvements and features for the project.
 
 ### Dependency Editing
 
-- [ ] **Add `removeDependency()` method to TaskService**
+- [x] **Add `removeDependency()` method to TaskService**
   - Execute `task <uuid> modify depends:-<dep_uuid>`
 
-- [ ] **Add dependency UI to TaskDetailInline**
+- [x] **Add dependency UI to TaskDetailInline**
   - List current dependencies with remove (X) button
   - Add dependency picker (search/select existing tasks)
   - Show tasks that depend on this task (reverse dependencies)
 
-- [ ] **Visual dependency indicators in TaskList**
+- [x] **Visual dependency indicators in TaskList**
   - Icon or badge showing task has dependencies
   - Tooltip showing dependency count/details
 
