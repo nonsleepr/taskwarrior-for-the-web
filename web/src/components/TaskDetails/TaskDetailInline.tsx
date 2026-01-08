@@ -215,8 +215,12 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
   };
 
   const handleSetProject = async (projectName?: string) => {
-    const project = projectName || newProject.trim();
+    let project = projectName || newProject.trim();
     if (!project) return;
+    
+    // TaskWarrior doesn't support spaces in project names - replace with periods
+    // This creates hierarchical projects (e.g., "Test Project" becomes "Test.Project")
+    project = project.replace(/\s+/g, '.');
     
     setIsSubmitting(true);
     try {
@@ -384,43 +388,48 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               </SelectContent>
             </Select>
           ) : (
-            <div className="flex gap-2">
-              <Input
-                type="text"
-                value={newProject}
-                onChange={(e) => setNewProject(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSetProject();
-                  if (e.key === 'Escape') {
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <Input
+                  type="text"
+                  value={newProject}
+                  onChange={(e) => setNewProject(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSetProject();
+                    if (e.key === 'Escape') {
+                      setShowCustomProjectInput(false);
+                      setNewProject('');
+                    }
+                  }}
+                  placeholder="Enter project name..."
+                  disabled={isSubmitting}
+                  className="flex-1"
+                  autoFocus
+                />
+                <Button
+                  onClick={() => handleSetProject()}
+                  disabled={isSubmitting || !newProject.trim()}
+                  size="sm"
+                  className="flex items-center gap-1"
+                >
+                  <Plus size={16} />
+                  Add
+                </Button>
+                <Button
+                  onClick={() => {
                     setShowCustomProjectInput(false);
                     setNewProject('');
-                  }
-                }}
-                placeholder="Enter project name..."
-                disabled={isSubmitting}
-                className="flex-1"
-                autoFocus
-              />
-              <Button
-                onClick={() => handleSetProject()}
-                disabled={isSubmitting || !newProject.trim()}
-                size="sm"
-                className="flex items-center gap-1"
-              >
-                <Plus size={16} />
-                Add
-              </Button>
-              <Button
-                onClick={() => {
-                  setShowCustomProjectInput(false);
-                  setNewProject('');
-                }}
-                disabled={isSubmitting}
-                variant="outline"
-                size="sm"
-              >
-                <X size={16} />
-              </Button>
+                  }}
+                  disabled={isSubmitting}
+                  variant="outline"
+                  size="sm"
+                >
+                  <X size={16} />
+                </Button>
+              </div>
+              <p className="text-xs text-secondary">
+                Note: Spaces will be converted to periods (e.g., "Test Project" → "Test.Project")
+              </p>
             </div>
           )}
         </div>
