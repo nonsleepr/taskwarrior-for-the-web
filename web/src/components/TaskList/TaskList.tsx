@@ -6,6 +6,8 @@ import { Linkify } from '../../utils/text';
 import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
 import { TaskDetailInline } from '../TaskDetails/TaskDetailInline';
 import { PriorityPicker } from '../Priority/PriorityPicker';
+import { Skeleton } from '@/components/ui/skeleton';
+import { tuiSkeleton } from '@/lib/tui';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 interface TaskListProps {
@@ -85,9 +87,29 @@ export const TaskList: React.FC<TaskListProps> = ({
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center text-secondary">
-        Loading tasks...
-      </div>
+      <ul className="divide-y divide-border">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <li key={i} className="flex items-stretch p-4">
+            <div className="flex items-start gap-3 flex-1">
+              <Skeleton className={`${tuiSkeleton} w-5 h-5 mt-0.5`} />
+              <div className="w-3">
+                <Skeleton className={`${tuiSkeleton} w-full h-16`} />
+              </div>
+              <div className="flex-1 space-y-2">
+                <Skeleton className={`${tuiSkeleton} h-5 w-3/4`} />
+                <div className="flex gap-2">
+                  <Skeleton className={`${tuiSkeleton} h-4 w-20`} />
+                  <Skeleton className={`${tuiSkeleton} h-4 w-16`} />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className={`${tuiSkeleton} h-6 w-16`} />
+                <Skeleton className={`${tuiSkeleton} h-6 w-12`} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     );
   }
 

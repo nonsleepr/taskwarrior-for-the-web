@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Task } from '../../types/task';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { tuiSheet } from '@/lib/tui';
 import clsx from 'clsx';
 
 interface SidebarProps {
@@ -90,42 +92,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
   };
 
+  const renderSidebarContent = () => (
+    <>
+      <div className="flex border-b border-border bg-card sticky top-0 z-10 px-4 py-3">
+        <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
+      </div>
+
+      <div className="p-4 flex-1 overflow-y-auto">
+        <div className="space-y-1">
+          <button
+            className={clsx(
+              "w-full text-left px-2 py-1.5 text-sm rounded hover:bg-surface text-primary font-medium transition-colors",
+              !currentProject && "bg-surface"
+            )}
+            onClick={() => {
+              onSelectProject('');
+              if (window.innerWidth < 768) onClose();
+            }}
+          >
+            All Tasks
+          </button>
+          {renderProjectNode(projectTree)}
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <>
-      {/* Mobile Overlay */}
-      {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
-          onClick={onClose}
-        />
-      )}
-
-      <aside className={clsx(
-        "w-64 bg-background border-r border-border overflow-y-auto flex flex-col absolute md:relative h-full z-40 transition-transform duration-300 ease-in-out",
-        !isOpen && "-translate-x-full md:translate-x-0"
-      )}>
-        <div className="flex border-b border-border bg-card sticky top-0 z-10 px-4 py-3">
-          <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
-        </div>
-
-        <div className="p-4 flex-1 overflow-y-auto">
-          <div className="space-y-1">
-            <button
-              className={clsx(
-                "w-full text-left px-2 py-1.5 text-sm rounded hover:bg-surface text-primary font-medium transition-colors",
-                !currentProject && "bg-surface"
-              )}
-              onClick={() => {
-                onSelectProject('');
-                if (window.innerWidth < 768) onClose();
-              }}
-            >
-              All Tasks
-            </button>
-            {renderProjectNode(projectTree)}
-          </div>
-        </div>
+      {/* Desktop Sidebar - always visible */}
+      <aside className="hidden md:flex w-64 bg-background border-r border-border overflow-y-auto flex-col h-full">
+        {renderSidebarContent()}
       </aside>
+
+      {/* Mobile Sidebar - Sheet component */}
+      <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <SheetContent side="left" className={`${tuiSheet} w-64 p-0`}>
+          {renderSidebarContent()}
+        </SheetContent>
+      </Sheet>
     </>
   );
 };

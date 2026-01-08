@@ -161,6 +161,52 @@ export const ComponentName: React.FC<ComponentNameProps> = ({
 </div>
 ```
 
+### Working with shadcn/ui Components
+
+This project uses shadcn/ui components extensively. shadcn/ui is particularly well-suited for AI coding agents because components live directly in the codebase, making them transparent and easy to understand, modify, and generate.
+
+**Best Practices:**
+
+1. **Use the ShadCN MCP Server**: This project has the ShadCN MCP server configured in `opencode.json`, giving AI agents live access to current component definitions, props, and usage patterns from registries.
+
+2. **Prioritize blocks over individual components**: When building new features, prefer using pre-built shadcn/ui blocks first. Blocks are larger composition patterns (like login forms, dashboards, calendars) that provide more complete functionality than individual components.
+
+3. **Query before implementing**: Before creating UI components, use the ShadCN MCP tools to:
+   - Search for existing blocks that match your needs
+   - Check component APIs and props
+   - Review demo code for proper usage patterns
+
+4. **Leverage component transparency**: Since shadcn components live in `src/components/ui/`, you can:
+   - Read and understand component source directly
+   - Modify components to fit project needs
+   - Extend components while maintaining consistency
+
+5. **Use natural language for component discovery**: You can query the MCP server with prompts like:
+   - "Show me available dashboard blocks"
+   - "Find components for form inputs"
+   - "Get demo code for the dialog component"
+
+6. **Maintain design consistency**: All shadcn components in this project should:
+   - Use the Solarized color scheme
+   - Have zero border radius (terminal aesthetic)
+   - Use monospace fonts where appropriate
+   - Follow Tailwind utility-first styling
+
+**Example workflow:**
+```typescript
+// 1. Query MCP for available blocks
+// "Search for login form blocks"
+
+// 2. Install if needed via MCP or manually
+// Components go in src/components/ui/
+
+// 3. Import and use with project styling
+import { LoginForm } from '@/components/ui/login-form';
+
+// 4. Customize with Tailwind classes for Solarized theme
+<LoginForm className="bg-background text-foreground" />
+```
+
 ### Error Handling
 
 - Use try-catch blocks for async operations

@@ -9,6 +9,9 @@ import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Kbd } from '@/components/ui/kbd';
+import { tuiTooltip, tuiKbd } from '@/lib/tui';
 import { Terminal as XTerm } from 'xterm';
 
 interface TaskDashboardProps {
@@ -247,27 +250,34 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   }, [selectedTask, tasks, refreshTasks]);
 
   return (
-    <div className="flex flex-col h-screen bg-background text-primary">
-      {/* Header */}
-      <header className="bg-card px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b-2 border-border flex-shrink-0">
-        <div className="flex items-center gap-2 md:gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="md:hidden h-8 w-8"
-            title="Toggle sidebar"
-          >
-            <Menu size={18} />
-          </Button>
-          <h1 className="text-lg md:text-xl font-bold text-accent flex items-center gap-2 uppercase tracking-wide">
-            <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
-            <span className="hidden sm:inline">Taskwarrior</span>
-            <span className="sm:hidden">Tasks</span>
-          </h1>
-        </div>
+    <TooltipProvider>
+      <div className="flex flex-col h-screen bg-background text-primary">
+        {/* Header */}
+        <header className="bg-card px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b-2 border-border flex-shrink-0">
+          <div className="flex items-center gap-2 md:gap-4">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                  className="md:hidden h-8 w-8"
+                >
+                  <Menu size={18} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className={tuiTooltip}>
+                <p>Toggle Sidebar</p>
+              </TooltipContent>
+            </Tooltip>
+            <h1 className="text-lg md:text-xl font-bold text-accent flex items-center gap-2 uppercase tracking-wide">
+              <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
+              <span className="hidden sm:inline">Taskwarrior</span>
+              <span className="sm:hidden">Tasks</span>
+            </h1>
+          </div>
 
-        <div className="flex items-center gap-2 md:gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="show-completed"
@@ -283,77 +293,86 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
               </Label>
             </div>
             
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsSettingsOpen(true)}
-              className="h-8 w-8 md:h-10 md:w-10"
-              title="Settings"
-            >
-              <Settings size={18} className="md:w-5 md:h-5" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="h-8 w-8 md:h-10 md:w-10"
+                >
+                  <Settings size={18} className="md:w-5 md:h-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className={tuiTooltip}>
+                <p className="flex items-center gap-2">
+                  Settings <Kbd className={tuiKbd}>Ctrl+,</Kbd>
+                </p>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </header>
 
-      {/* Content Area with Sidebar */}
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar
-          tasks={tasks}
-          currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
-          onSelectProject={handleAddProjectFilter}
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          showCompleted={showCompleted}
-        />
+        {/* Content Area with Sidebar */}
+        <div className="flex flex-1 overflow-hidden">
+          <Sidebar
+            tasks={tasks}
+            currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
+            onSelectProject={handleAddProjectFilter}
+            isOpen={isSidebarOpen}
+            onClose={() => setIsSidebarOpen(false)}
+            showCompleted={showCompleted}
+          />
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
-        <div className="max-w-4xl mx-auto pb-20 md:pb-8">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6 gap-2 sm:gap-4">
-            <div className="flex-1 w-full sm:w-auto">
-              <SearchBar
-                tokens={filterTokens}
-                onTokensChange={setFilterTokens}
-                inputValue={filterInput}
-                onInputChange={setFilterInput}
-              />
+          {/* Main Content */}
+          <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
+            <div className="max-w-4xl mx-auto pb-20 md:pb-8">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6 gap-2 sm:gap-4">
+                <div className="flex-1 w-full sm:w-auto">
+                  <SearchBar
+                    tokens={filterTokens}
+                    onTokensChange={setFilterTokens}
+                    inputValue={filterInput}
+                    onInputChange={setFilterInput}
+                  />
+                </div>
+                <span className="text-xs md:text-sm text-secondary whitespace-nowrap">
+                  {tasks.length} tasks
+                </span>
+              </div>
+
+              <div className="bg-card border-2 border-border overflow-hidden">
+                <TaskList
+                  tasks={tasks}
+                  onTaskClick={handleTaskClick}
+                  onToggleStatus={handleToggleStatus}
+                  onRemoveProject={handleRemoveProject}
+                  onRemoveTag={handleRemoveTag}
+                  onAssignProject={handleAssignProject}
+                  onAssignTag={handleAssignTag}
+                  onPriorityChange={handlePriorityChange}
+                  onProjectClick={handleAddProjectFilter}
+                  onTagClick={handleAddTagFilter}
+                  isLoading={isLoading}
+                  expandedTaskId={selectedTask?.uuid || null}
+                  onTaskUpdate={handleTaskUpdate}
+                />
+              </div>
             </div>
-            <span className="text-xs md:text-sm text-secondary whitespace-nowrap">
-              {tasks.length} tasks
-            </span>
-          </div>
-
-          <div className="bg-card border-2 border-border overflow-hidden">
-              <TaskList
-                tasks={tasks}
-                onTaskClick={handleTaskClick}
-                onToggleStatus={handleToggleStatus}
-                onRemoveProject={handleRemoveProject}
-                onRemoveTag={handleRemoveTag}
-                onAssignProject={handleAssignProject}
-                onAssignTag={handleAssignTag}
-                onPriorityChange={handlePriorityChange}
-                onProjectClick={handleAddProjectFilter}
-                onTagClick={handleAddTagFilter}
-                isLoading={isLoading}
-                expandedTaskId={selectedTask?.uuid || null}
-                onTaskUpdate={handleTaskUpdate}
-              />
-          </div>
+          </main>
         </div>
-      </main>
-      </div>
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        onSave={() => {
-          // refreshTasks is called via the event listener in useEffect
-          window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-        }}
-        onTerminalInit={onTerminalInit}
-        initialTab={settingsInitialTab}
-      />
-    </div>
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          onSave={() => {
+            // refreshTasks is called via the event listener in useEffect
+            window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+          }}
+          onTerminalInit={onTerminalInit}
+          initialTab={settingsInitialTab}
+        />
+      </div>
+    </TooltipProvider>
   );
 };

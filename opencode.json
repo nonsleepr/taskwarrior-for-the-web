@@ -10,6 +10,10 @@
     "chrome-devtools": {
       "type": "local",
       "command": ["npx", "-y", "chrome-devtools-mcp@latest", "--executablePath=/home/nonsleepr/.nix-profile/bin/chromium-browser"]
+    },
+    "shadcn": {
+      "type": "local",
+      "command": ["npx", "-y", "@jpisnice/shadcn-ui-mcp-server@latest"]
     }
   }
 }

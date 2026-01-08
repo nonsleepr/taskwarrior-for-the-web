@@ -2,9 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Kbd } from '@/components/ui/kbd';
 import { Settings, Terminal as TerminalIcon, X } from 'lucide-react';
 import { Terminal as XTerm } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
+import { tuiTabs, tuiTabsList, tuiTabsTrigger, tuiKbd } from '@/lib/tui';
 import 'xterm/css/xterm.css';
 
 interface SettingsModalProps {
@@ -299,58 +302,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Tabs */}
-          <div className="px-4 md:px-6 bg-muted border-b-2 border-border flex gap-2 flex-shrink-0">
-            <button
-              onClick={() => setActiveTab('settings')}
-              className={`px-4 py-2 font-mono font-bold uppercase tracking-wide text-sm flex items-center gap-2 border-b-2 transition-colors ${
-                activeTab === 'settings'
-                  ? 'border-accent text-accent'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Settings size={16} />
-              Settings
-            </button>
-            <button
-              onClick={() => setActiveTab('terminal')}
-              className={`px-4 py-2 font-mono font-bold uppercase tracking-wide text-sm flex items-center gap-2 border-b-2 transition-colors ${
-                activeTab === 'terminal'
-                  ? 'border-accent text-accent'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <TerminalIcon size={16} />
-              Terminal
-              <span className="text-xs opacity-60">Ctrl+K</span>
-            </button>
-          </div>
-          
-          {/* Content */}
-          <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
-            {/* Settings content - hidden when terminal tab is active */}
-            <div className={`flex-1 overflow-y-auto p-4 md:p-6 ${activeTab !== 'settings' ? 'hidden' : ''}`}>
-              {error && (
-                <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive">
-                  {error}
-                </div>
-              )}
+          <Tabs 
+            value={activeTab} 
+            onValueChange={(value) => setActiveTab(value as TabType)}
+            className={tuiTabs}
+          >
+            <TabsList className={`${tuiTabsList} w-full justify-start gap-2 px-4 md:px-6 border-b-2 border-border rounded-none h-auto bg-muted p-0`}>
+              <TabsTrigger 
+                value="settings" 
+                className={`${tuiTabsTrigger} gap-2`}
+              >
+                <Settings size={16} />
+                Settings
+              </TabsTrigger>
+              <TabsTrigger 
+                value="terminal" 
+                className={`${tuiTabsTrigger} gap-2`}
+              >
+                <TerminalIcon size={16} />
+                Terminal
+                <Kbd className={tuiKbd}>Ctrl+K</Kbd>
+              </TabsTrigger>
+            </TabsList>
+            
+            {/* Content */}
+            <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
+              <TabsContent value="settings" className="flex-1 overflow-y-auto p-4 md:p-6 m-0 data-[state=inactive]:hidden">
+                {error && (
+                  <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive">
+                    {error}
+                  </div>
+                )}
 
-              <Textarea
-                value={config}
-                onChange={(e) => setConfig(e.target.value)}
-                spellCheck={false}
-                className="w-full h-64 md:h-96 font-mono text-xs sm:text-sm resize-none"
-                disabled={isLoading}
+                <Textarea
+                  value={config}
+                  onChange={(e) => setConfig(e.target.value)}
+                  spellCheck={false}
+                  className="w-full h-64 md:h-96 font-mono text-xs sm:text-sm resize-none"
+                  disabled={isLoading}
+                />
+              </TabsContent>
+              
+              {/* Terminal - always rendered outside TabsContent for PTY initialization */}
+              {/* CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
+              <div 
+                ref={terminalRef}
+                className={`flex-1 p-2 overflow-hidden bg-background ${activeTab === 'terminal' ? '' : 'hidden'}`}
+                style={{ minHeight: '400px' }}
               />
             </div>
-            
-            {/* Terminal - always rendered in the same location */}
-            <div 
-              ref={terminalRef}
-              className={`p-2 overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1' : 'hidden'}`}
-              style={{ minHeight: '400px' }}
-            />
-          </div>
+          </Tabs>
           
           {/* Footer - only show for settings tab */}
           {activeTab === 'settings' && (
