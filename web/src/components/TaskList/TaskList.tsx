@@ -141,12 +141,19 @@ export const TaskList: React.FC<TaskListProps> = ({
               <input
                 type="checkbox"
                 checked={task.status === 'completed' || task.status === 'deleted'}
+                ref={(el) => {
+                  if (el) {
+                    // Show indeterminate state for started tasks
+                    el.indeterminate = task.status === 'pending' && !!task.start;
+                  }
+                }}
                 onChange={(e) => {
                   e.stopPropagation();
                   onToggleStatus(task);
                 }}
                 onClick={(e) => e.stopPropagation()}
                 className="w-5 h-5 text-accent focus:ring-accent border-border cursor-pointer bg-card"
+                title={task.start && task.status === 'pending' ? 'Started (click to complete)' : task.status === 'completed' ? 'Completed (click to uncomplete)' : 'Pending (click to start)'}
               />
               {task.urgency !== undefined && (
                 <span

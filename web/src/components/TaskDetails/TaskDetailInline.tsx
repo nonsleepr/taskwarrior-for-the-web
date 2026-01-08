@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Task } from '../../types/task';
-import { Trash2, Plus, Edit2, Check, X, Play, Square, Calendar as CalendarIcon } from 'lucide-react';
+import { Trash2, Plus, Check, X, Calendar as CalendarIcon } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
 import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
@@ -36,14 +36,10 @@ interface TaskDetailInlineProps {
 export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks, onUpdate }) => {
   const [newAnnotation, setNewAnnotation] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [editedDescription, setEditedDescription] = useState(task.description);
-  const [isEditingDue, setIsEditingDue] = useState(false);
-  const [editedDue, setEditedDue] = useState('');
-  const [isEditingScheduled, setIsEditingScheduled] = useState(false);
-  const [editedScheduled, setEditedScheduled] = useState('');
-  const [isEditingWait, setIsEditingWait] = useState(false);
-  const [editedWait, setEditedWait] = useState('');
+  const [editedDue, setEditedDue] = useState(formatDateForInput(task.due));
+  const [editedScheduled, setEditedScheduled] = useState(formatDateForInput(task.scheduled));
+  const [editedWait, setEditedWait] = useState(formatDateForInput(task.wait));
   const [newTag, setNewTag] = useState('');
   const [newProject, setNewProject] = useState('');
   const [showCustomProjectInput, setShowCustomProjectInput] = useState(false);
@@ -98,15 +94,48 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
   };
 
   const handleSaveDescription = async () => {
-    if (!editedDescription.trim()) return;
+    if (!editedDescription.trim() || editedDescription === task.description) return;
     
     setIsSubmitting(true);
     try {
       await taskService.modifyDescription(task.uuid, editedDescription);
-      setIsEditingDescription(false);
       onUpdate();
     } catch (error) {
       console.error('Failed to modify description:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveAll = async () => {
+    setIsSubmitting(true);
+    try {
+      // Save description if changed
+      if (editedDescription.trim() && editedDescription !== task.description) {
+        await taskService.modifyDescription(task.uuid, editedDescription);
+      }
+      
+      // Save due date if changed
+      const currentDue = formatDateForInput(task.due);
+      if (editedDue !== currentDue) {
+        await taskService.setDueDate(task.uuid, editedDue || undefined);
+      }
+      
+      // Save scheduled date if changed
+      const currentScheduled = formatDateForInput(task.scheduled);
+      if (editedScheduled !== currentScheduled) {
+        await taskService.setScheduledDate(task.uuid, editedScheduled || undefined);
+      }
+      
+      // Save wait date if changed
+      const currentWait = formatDateForInput(task.wait);
+      if (editedWait !== currentWait) {
+        await taskService.setWaitDate(task.uuid, editedWait || undefined);
+      }
+      
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to save changes:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -129,43 +158,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     }
   };
 
-  const handleStartTask = async () => {
-    setIsSubmitting(true);
-    try {
-      await taskService.startTask(task.uuid);
-      onUpdate();
-    } catch (error) {
-      console.error('Failed to start task:', error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleStopTask = async () => {
-    setIsSubmitting(true);
-    try {
-      await taskService.stopTask(task.uuid);
-      onUpdate();
-    } catch (error) {
-      console.error('Failed to stop task:', error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSaveDueDate = async () => {
-    setIsSubmitting(true);
-    try {
-      await taskService.setDueDate(task.uuid, editedDue || undefined);
-      setIsEditingDue(false);
-      onUpdate();
-    } catch (error) {
-      console.error('Failed to set due date:', error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleDueDateSelect = (date: Date | undefined) => {
     if (date) {
       const year = date.getFullYear();
@@ -177,19 +169,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     }
   };
 
-  const handleSaveScheduled = async () => {
-    setIsSubmitting(true);
-    try {
-      await taskService.setScheduledDate(task.uuid, editedScheduled || undefined);
-      setIsEditingScheduled(false);
-      onUpdate();
-    } catch (error) {
-      console.error('Failed to set scheduled date:', error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleScheduledDateSelect = (date: Date | undefined) => {
     if (date) {
       const year = date.getFullYear();
@@ -198,19 +177,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
       setEditedScheduled(`${year}-${month}-${day}`);
     } else {
       setEditedScheduled('');
-    }
-  };
-
-  const handleSaveWait = async () => {
-    setIsSubmitting(true);
-    try {
-      await taskService.setWaitDate(task.uuid, editedWait || undefined);
-      setIsEditingWait(false);
-      onUpdate();
-    } catch (error) {
-      console.error('Failed to set wait date:', error);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -298,91 +264,20 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     <>
       <div className="p-6 bg-surface border-t border-border cursor-default" onClick={(e) => e.stopPropagation()}>
         <div className="space-y-6">
-          {/* Description Editor */}
+          {/* Description Editor - Always Editable */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-secondary text-sm">Description</span>
-              {!isEditingDescription ? (
-                <button
-                  onClick={() => {
-                    setEditedDescription(task.description);
-                    setIsEditingDescription(true);
-                  }}
-                  className="text-secondary hover:text-accent transition-colors p-1"
-                  title="Edit description"
-                >
-                  <Edit2 size={14} />
-                </button>
-              ) : null}
-            </div>
-            {isEditingDescription ? (
-              <div className="flex gap-2">
-                <Input
-                  type="text"
-                  value={editedDescription}
-                  onChange={(e) => setEditedDescription(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveDescription();
-                    if (e.key === 'Escape') setIsEditingDescription(false);
-                  }}
-                  disabled={isSubmitting}
-                  autoFocus
-                  className="flex-1"
-                />
-                <Button
-                  onClick={handleSaveDescription}
-                  disabled={isSubmitting}
-                  size="icon"
-                >
-                  <Check size={18} />
-                </Button>
-                <Button
-                  onClick={() => setIsEditingDescription(false)}
-                  disabled={isSubmitting}
-                  variant="outline"
-                  size="icon"
-                >
-                  <X size={18} />
-                </Button>
-              </div>
-            ) : (
-              <div className="text-primary font-medium"><Linkify text={task.description} /></div>
-            )}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2 flex-wrap">
-            {!task.start ? (
-              <Button
-                onClick={handleStartTask}
-                disabled={isSubmitting}
-                className="flex items-center gap-2"
-              >
-                <Play size={16} />
-                Start Task
-              </Button>
-            ) : (
-              <Button
-                onClick={handleStopTask}
-                disabled={isSubmitting}
-                variant="outline"
-                className="flex items-center gap-2"
-              >
-                <Square size={16} />
-                Stop Task
-              </Button>
-            )}
-            <Button
-              onClick={handleDeleteTask}
+            <span className="text-secondary text-sm block mb-2">Description</span>
+            <Input
+              type="text"
+              value={editedDescription}
+              onChange={(e) => setEditedDescription(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveDescription();
+              }}
               disabled={isSubmitting}
-              variant="destructive"
-              className="flex items-center gap-2"
-            >
-              <Trash2 size={16} />
-              Delete Task
-            </Button>
+              className="w-full"
+            />
           </div>
-
           {/* Project Section */}
           <div>
             <span className="text-secondary block text-sm mb-2">Project</span>
@@ -476,19 +371,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
           {/* Meta Info Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4 text-sm">
             <div>
-              <span className="text-secondary block mb-1">Project</span>
-              <span className="font-medium text-primary">{task.project || '-'}</span>
-            </div>
-            <div>
-              <span className="text-secondary block mb-1">Status</span>
-              <span className="font-medium text-primary capitalize">
-                {task.status}
-                {task.start && task.status === 'pending' && (
-                  <span className="ml-2 text-accent text-xs">(active)</span>
-                )}
-              </span>
-            </div>
-            <div>
               <span className="text-secondary block mb-1">Priority</span>
               <span className="font-medium text-primary">{task.priority || '-'}</span>
             </div>
@@ -503,166 +385,82 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               </span>
             </div>
             
-            {/* Due Date with Editor */}
+            {/* Due Date - Always Editable */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-secondary">Due</span>
-                {!isEditingDue && (
-                  <button
-                    onClick={() => {
-                      setEditedDue(formatDateForInput(task.due));
-                      setIsEditingDue(true);
-                    }}
-                    className="text-secondary hover:text-accent transition-colors"
-                    title="Edit due date"
+              <span className="text-secondary block mb-1">Due</span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal text-xs h-7 px-2"
+                    disabled={isSubmitting}
                   >
-                    <CalendarIcon size={12} />
-                  </button>
-                )}
-              </div>
-              {isEditingDue ? (
-                <div className="flex gap-1 items-start">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal text-xs h-7 px-2"
-                        disabled={isSubmitting}
-                      >
-                        <CalendarIcon className="mr-2 h-3 w-3" />
-                        {editedDue ? editedDue : <span className="text-secondary">Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className={tuiPopover} align="start">
-                      <Calendar
-                        mode="single"
-                        selected={editedDue ? new Date(editedDue + 'T00:00:00') : undefined}
-                        onSelect={handleDueDateSelect}
-                        disabled={isSubmitting}
-                        className={tuiCalendar}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <button onClick={handleSaveDueDate} className="text-accent hover:opacity-80 mt-0.5" disabled={isSubmitting}>
-                    <Check size={14} />
-                  </button>
-                  <button onClick={() => setIsEditingDue(false)} className="text-secondary hover:text-primary mt-0.5" disabled={isSubmitting}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <span className="font-medium text-primary">
-                  {formatDateForDisplay(task.due)}
-                </span>
-              )}
+                    <CalendarIcon className="mr-2 h-3 w-3" />
+                    {editedDue ? editedDue : <span className="text-secondary">Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className={tuiPopover} align="start">
+                  <Calendar
+                    mode="single"
+                    selected={editedDue ? new Date(editedDue + 'T00:00:00') : undefined}
+                    onSelect={handleDueDateSelect}
+                    disabled={isSubmitting}
+                    className={tuiCalendar}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
 
-            {/* Scheduled Date with Editor */}
+            {/* Scheduled Date - Always Editable */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-secondary">Scheduled</span>
-                {!isEditingScheduled && (
-                  <button
-                    onClick={() => {
-                      setEditedScheduled(formatDateForInput(task.scheduled));
-                      setIsEditingScheduled(true);
-                    }}
-                    className="text-secondary hover:text-accent transition-colors"
-                    title="Edit scheduled date"
+              <span className="text-secondary block mb-1">Scheduled</span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal text-xs h-7 px-2"
+                    disabled={isSubmitting}
                   >
-                    <CalendarIcon size={12} />
-                  </button>
-                )}
-              </div>
-              {isEditingScheduled ? (
-                <div className="flex gap-1 items-start">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal text-xs h-7 px-2"
-                        disabled={isSubmitting}
-                      >
-                        <CalendarIcon className="mr-2 h-3 w-3" />
-                        {editedScheduled ? editedScheduled : <span className="text-secondary">Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className={tuiPopover} align="start">
-                      <Calendar
-                        mode="single"
-                        selected={editedScheduled ? new Date(editedScheduled + 'T00:00:00') : undefined}
-                        onSelect={handleScheduledDateSelect}
-                        disabled={isSubmitting}
-                        className={tuiCalendar}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <button onClick={handleSaveScheduled} className="text-accent hover:opacity-80 mt-0.5" disabled={isSubmitting}>
-                    <Check size={14} />
-                  </button>
-                  <button onClick={() => setIsEditingScheduled(false)} className="text-secondary hover:text-primary mt-0.5" disabled={isSubmitting}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <span className="font-medium text-primary">
-                  {formatDateForDisplay(task.scheduled)}
-                </span>
-              )}
+                    <CalendarIcon className="mr-2 h-3 w-3" />
+                    {editedScheduled ? editedScheduled : <span className="text-secondary">Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className={tuiPopover} align="start">
+                  <Calendar
+                    mode="single"
+                    selected={editedScheduled ? new Date(editedScheduled + 'T00:00:00') : undefined}
+                    onSelect={handleScheduledDateSelect}
+                    disabled={isSubmitting}
+                    className={tuiCalendar}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
 
-            {/* Wait Date with Editor */}
+            {/* Wait Date - Always Editable */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-secondary">Wait</span>
-                {!isEditingWait && (
-                  <button
-                    onClick={() => {
-                      setEditedWait(formatDateForInput(task.wait));
-                      setIsEditingWait(true);
-                    }}
-                    className="text-secondary hover:text-accent transition-colors"
-                    title="Edit wait date"
+              <span className="text-secondary block mb-1">Wait</span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal text-xs h-7 px-2"
+                    disabled={isSubmitting}
                   >
-                    <CalendarIcon size={12} />
-                  </button>
-                )}
-              </div>
-              {isEditingWait ? (
-                <div className="flex gap-1 items-start">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal text-xs h-7 px-2"
-                        disabled={isSubmitting}
-                      >
-                        <CalendarIcon className="mr-2 h-3 w-3" />
-                        {editedWait ? editedWait : <span className="text-secondary">Pick a date</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className={tuiPopover} align="start">
-                      <Calendar
-                        mode="single"
-                        selected={editedWait ? new Date(editedWait + 'T00:00:00') : undefined}
-                        onSelect={handleWaitDateSelect}
-                        disabled={isSubmitting}
-                        className={tuiCalendar}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <button onClick={handleSaveWait} className="text-accent hover:opacity-80 mt-0.5" disabled={isSubmitting}>
-                    <Check size={14} />
-                  </button>
-                  <button onClick={() => setIsEditingWait(false)} className="text-secondary hover:text-primary mt-0.5" disabled={isSubmitting}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <span className="font-medium text-primary">
-                  {formatDateForDisplay(task.wait)}
-                </span>
-              )}
+                    <CalendarIcon className="mr-2 h-3 w-3" />
+                    {editedWait ? editedWait : <span className="text-secondary">Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className={tuiPopover} align="start">
+                  <Calendar
+                    mode="single"
+                    selected={editedWait ? new Date(editedWait + 'T00:00:00') : undefined}
+                    onSelect={handleWaitDateSelect}
+                    disabled={isSubmitting}
+                    className={tuiCalendar}
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
 
             {task.start && (
@@ -782,6 +580,27 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                 <Plus size={18} />
               </Button>
             </div>
+          </div>
+
+          {/* Save and Delete Buttons */}
+          <div className="flex gap-2 pt-4 border-t border-border">
+            <Button
+              onClick={handleSaveAll}
+              disabled={isSubmitting}
+              className="flex items-center gap-2"
+            >
+              <Check size={16} />
+              Save Changes
+            </Button>
+            <Button
+              onClick={handleDeleteTask}
+              disabled={isSubmitting}
+              variant="destructive"
+              className="flex items-center gap-2"
+            >
+              <Trash2 size={16} />
+              Delete Task
+            </Button>
           </div>
         </div>
       </div>

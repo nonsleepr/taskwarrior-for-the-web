@@ -63,8 +63,21 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
 
   const handleToggleStatus = useCallback(async (task: Task) => {
     try {
-      const newStatus = task.status === 'pending' ? 'completed' : 'pending';
-      await taskService.toggleTaskStatus(task.uuid, newStatus);
+      // Cycle through: pending -> started -> completed -> pending
+      if (task.status === 'completed' || task.status === 'deleted') {
+        // Un-complete: go back to pending (without start time)
+        await taskService.toggleTaskStatus(task.uuid, 'pending');
+        // If it had a start time, stop it
+        if (task.start) {
+          await taskService.stopTask(task.uuid);
+        }
+      } else if (task.status === 'pending' && !task.start) {
+        // Not started yet: start the task
+        await taskService.startTask(task.uuid);
+      } else if (task.status === 'pending' && task.start) {
+        // Task is active: complete it
+        await taskService.toggleTaskStatus(task.uuid, 'completed');
+      }
       await refreshTasks();
       window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
     } catch (error) {
