@@ -226,6 +226,7 @@ export const TaskList: React.FC<TaskListProps> = ({
             <div className="px-4 pb-4">
               <TaskDetailInline
                 task={task}
+                tasks={tasks}
                 onUpdate={onTaskUpdate}
               />
             </div>

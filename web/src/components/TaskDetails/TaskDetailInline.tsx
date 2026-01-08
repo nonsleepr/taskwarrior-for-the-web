@@ -1,17 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Task } from '../../types/task';
 import { Trash2, Plus, Edit2, Check, X, Play, Square, Calendar } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface TaskDetailInlineProps {
   task: Task;
+  tasks: Task[];
   onUpdate: () => void;
 }
 
-export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpdate }) => {
+export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks, onUpdate }) => {
   const [newAnnotation, setNewAnnotation] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
@@ -24,6 +32,18 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
   const [editedWait, setEditedWait] = useState('');
   const [newTag, setNewTag] = useState('');
   const [newProject, setNewProject] = useState('');
+  const [showCustomProjectInput, setShowCustomProjectInput] = useState(false);
+
+  // Extract all unique projects from tasks
+  const availableProjects = useMemo(() => {
+    const projects = new Set<string>();
+    tasks.forEach(task => {
+      if (task.project) {
+        projects.add(task.project);
+      }
+    });
+    return Array.from(projects).sort();
+  }, [tasks]);
 
   const formatDateForInput = (dateStr?: string): string => {
     if (!dateStr) return '';
@@ -194,18 +214,29 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
     }
   };
 
-  const handleSetProject = async () => {
-    if (!newProject.trim()) return;
+  const handleSetProject = async (projectName?: string) => {
+    const project = projectName || newProject.trim();
+    if (!project) return;
     
     setIsSubmitting(true);
     try {
-      await taskService.assignProject(task.uuid, newProject.trim());
+      await taskService.assignProject(task.uuid, project);
       setNewProject('');
+      setShowCustomProjectInput(false);
       onUpdate();
     } catch (error) {
       console.error('Failed to set project:', error);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleProjectSelectChange = (value: string) => {
+    if (value === '__custom__') {
+      setShowCustomProjectInput(true);
+      setNewProject('');
+    } else {
+      handleSetProject(value);
     }
   };
 
@@ -330,26 +361,68 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, onUpda
             </div>
           )}
 
-          <div className="flex gap-2">
-            <Input
-              type="text"
-              value={newProject}
-              onChange={(e) => setNewProject(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSetProject()}
-              placeholder={task.project ? "Change project..." : "Add a project..."}
-              disabled={isSubmitting}
-              className="flex-1"
-            />
-            <Button
-              onClick={handleSetProject}
-              disabled={isSubmitting || !newProject.trim()}
-              size="sm"
-              className="flex items-center gap-1"
-            >
-              <Plus size={16} />
-              {task.project ? "Change" : "Add"}
-            </Button>
-          </div>
+          {!showCustomProjectInput ? (
+            <Select onValueChange={handleProjectSelectChange} disabled={isSubmitting}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={task.project ? "Change project..." : "Select a project..."} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableProjects.map((project) => (
+                  <SelectItem key={project} value={project}>
+                    {project}
+                  </SelectItem>
+                ))}
+                {availableProjects.length > 0 && (
+                  <div className="border-t border-border my-1" />
+                )}
+                <SelectItem value="__custom__">
+                  <span className="flex items-center gap-2">
+                    <Plus size={14} />
+                    Other (enter custom)...
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                value={newProject}
+                onChange={(e) => setNewProject(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSetProject();
+                  if (e.key === 'Escape') {
+                    setShowCustomProjectInput(false);
+                    setNewProject('');
+                  }
+                }}
+                placeholder="Enter project name..."
+                disabled={isSubmitting}
+                className="flex-1"
+                autoFocus
+              />
+              <Button
+                onClick={() => handleSetProject()}
+                disabled={isSubmitting || !newProject.trim()}
+                size="sm"
+                className="flex items-center gap-1"
+              >
+                <Plus size={16} />
+                Add
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowCustomProjectInput(false);
+                  setNewProject('');
+                }}
+                disabled={isSubmitting}
+                variant="outline"
+                size="sm"
+              >
+                <X size={16} />
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Meta Info Grid */}
