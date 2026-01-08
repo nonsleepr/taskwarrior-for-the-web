@@ -21,7 +21,7 @@ This document tracks planned improvements and features for the project.
 - [x] **Split large components**
   - ~~`TaskDetailInline.tsx` (748 lines)~~ - Replaced by unified TaskModal
   - `SettingsModal.tsx` - Split into SettingsTab, TerminalTab, and DataTab components
-  - `TaskModal.tsx` (1200 lines) could be split further in future if needed
+  - `TaskModal.tsx` - Split into BasicFieldsSection, DatesSection, RecurrenceSection, DependenciesSection, and AnnotationsSection (1186 → 683 lines, 42% reduction)
 
 - [x] **Add React error boundaries**
   - Wrap main components to prevent full app crashes
