@@ -1,6 +1,6 @@
-import { useState, useCallback, useRef } from 'react';
-import { Terminal } from './components/Terminal/Terminal';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { TaskDashboard } from './components/TaskDashboard/TaskDashboard';
+import { TerminalLoader } from './components/Loader/TerminalLoader';
 import { Terminal as XTerm } from 'xterm';
 import { TaskwarriorModule, taskService } from './services/taskwarrior';
 
@@ -15,14 +15,13 @@ const shellState = {
 };
 
 function App() {
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [isWasmLoaded, setIsWasmLoaded] = useState(false);
+  const [isPtyReady, setIsPtyReady] = useState(false);
   const isInitializedRef = useRef(false);
 
   const handleTerminalInit = useCallback(async (term: XTerm) => {
-    if (isInitializedRef.current) return;
-    isInitializedRef.current = true;
-
+    console.log('[handleTerminalInit] Terminal ready, setting up PTY');
+    
     try {
       // @ts-ignore
       const xtermPtyModule = await import('https://unpkg.com/xterm-pty@0.11.1/index.mjs');
@@ -30,6 +29,38 @@ function App() {
       const { master, slave } = openpty();
       
       term.loadAddon(master);
+
+      // Set PTY on Module immediately (before WASM loads)
+      if (!window.Module) {
+        window.Module = {} as any;
+      }
+      window.Module.pty = slave;
+      console.log('[handleTerminalInit] PTY connected to Module, ready for WASM');
+      
+      // Signal that PTY is ready so WASM can load
+      setIsPtyReady(true);
+      
+      // Resize PTY to match terminal
+      if ((slave as any).resize) {
+        (slave as any).resize(term.cols, term.rows);
+      }
+
+      // Wait for WASM to fully initialize
+      const waitForWasm = () => {
+        return new Promise<void>((resolve) => {
+          const check = () => {
+            if (window.Module && window.Module.FS && window.Module.calledRun) {
+              resolve();
+            } else {
+              setTimeout(check, 50);
+            }
+          };
+          check();
+        });
+      };
+
+      await waitForWasm();
+      console.log('[handleTerminalInit] WASM fully initialized')
 
       // Intercept Enter key to capture command
       term.onData(async (data) => {
@@ -77,15 +108,10 @@ function App() {
               return;
             } else if (firstWord === 'task') {
               try {
-                // Use taskService.executeTerminalCommand to ensure operations are queued
-                // This prevents database lock errors from concurrent access
                 await taskService.executeTerminalCommand(cmd);
-                
-                // Refresh UI after any task command
                 window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
               } catch (e: any) {
                 console.error(e);
-                // Don't write error to term as task likely wrote to stderr already
                 if (e.name !== 'ExitStatus') {
                     term.write(`\r\nError: ${e.message}\r\n`);
                 }
@@ -110,156 +136,149 @@ function App() {
         }
       });
 
-      // Check if WASM is already loaded or loading
-      if (document.querySelector('script[src="/task.js"]')) {
-        console.log('Taskwarrior WASM already loaded, reconnecting...');
-        
-        // Reconnect PTY
-        if (window.Module) {
-          window.Module.pty = slave;
-          if (window.Module.pty && (window.Module.pty as any).resize) {
-            (window.Module.pty as any).resize(term.cols, term.rows);
-          }
-        }
-
-        // Wait for runtime to be ready
-        const checkLoaded = () => {
-          // @ts-ignore
-          if (window.Module && window.Module.FS && window.Module.calledRun) {
-            setIsWasmLoaded(true);
-            term.write('\x1b[1;32mTaskwarrior Interactive Shell (WASM) Reconnected\x1b[0m\r\n');
-            term.write(shellState.prompt);
-            window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-          } else {
-            setTimeout(checkLoaded, 100);
-          }
-        };
-        checkLoaded();
-        return;
-      }
-
-      // Configure Emscripten Module
-      window.Module = {
-        pty: slave,
-        // Set environment variables
-        ENV: {
-          HOME: '/home/web_user'
-        },
-        
-        onAbort: (what: any) => {
-          console.log('WASM abort:', what);
-        },
-        
-        preRun: [function() {
-          // @ts-ignore
-          const Module = window.Module;
-
-          const originalExit = Module.exit || function() {};
-          Module.exit = function(status: number) {
-            if (status === 130) {
-              throw { name: 'ExitStatus', message: 'Program terminated with exit(130)', status: 130 };
-            }
-            // @ts-ignore
-            originalExit.call(this, status);
-          };
-        }],
-        
-        onRuntimeInitialized: function() {
-          // @ts-ignore - 'this' is bound to the Module
-          const Module = this as any;
-          const FS = Module.FS;
-          const IDBFS = FS.filesystems.IDBFS;
-          
-          // Monkey-patch syncfs to prevent concurrent operations
-          const originalSyncfs = FS.syncfs;
-          let syncfsInProgress = false;
-          const syncfsQueue: Array<{populate: boolean, callback: (err: any) => void}> = [];
-          
-          FS.syncfs = function(populate: boolean, callback: (err: any) => void) {
-            if (syncfsInProgress) {
-              syncfsQueue.push({populate, callback});
-              return;
-            }
-            
-            syncfsInProgress = true;
-            originalSyncfs(populate, (err: any) => {
-              syncfsInProgress = false;
-              callback(err);
-              
-              // Process next in queue
-              if (syncfsQueue.length > 0) {
-                const next = syncfsQueue.shift();
-                if (next) {
-                  FS.syncfs(next.populate, next.callback);
-                }
-              }
-            });
-          };
-
-          try {
-            FS.mkdirTree('/home/web_user');
-            FS.mount(IDBFS, {}, '/home/web_user');
-            
-            FS.syncfs(true, (err: any) => {
-              if (err) {
-                console.error('Error syncing filesystem:', err);
-              } else {
-                setIsWasmLoaded(true);
-                
-                // Resize PTY to match terminal
-                if (slave && (slave as any).resize) {
-                  (slave as any).resize(term.cols, term.rows);
-                }
-                
-                term.write('\x1b[1;32mTaskwarrior Interactive Shell (WASM)\x1b[0m\r\n');
-                term.write('Welcome to Taskwarrior! Type \x1b[1;33mtask\x1b[0m to see tasks.\r\n');
-                term.write(shellState.prompt);
-                
-                // Initial task load only if config exists
-                try {
-                  FS.stat('/home/web_user/.taskrc');
-                  window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-                } catch (e) {
-                  // No config, no refresh
-                }
-              }
-            });
-          } catch (e) {
-            console.error('Failed to initialize filesystem:', e);
-          }
-        }
-      } as unknown as TaskwarriorModule;
-
-      // Load task.js manually
-      const script = document.createElement('script');
-      script.src = '/task.js';
-      script.async = true;
-      document.body.appendChild(script);
+      term.write('\x1b[1;32mTaskwarrior Interactive Shell (WASM)\x1b[0m\r\n');
+      term.write('Welcome to Taskwarrior! Type \x1b[1;33mtask\x1b[0m to see tasks.\r\n');
+      term.write(shellState.prompt);
 
     } catch (error) {
-      console.error('Failed to initialize terminal/PTY:', error);
+      console.error('[handleTerminalInit] Failed to initialize terminal/PTY:', error);
     }
   }, []);
 
+  // Initialize WASM only after PTY is ready
+  useEffect(() => {
+    if (!isPtyReady) {
+      console.log('[App] Waiting for PTY to be ready before loading WASM...');
+      return;
+    }
+    
+    console.log('[App] PTY ready, now initializing WASM. isInitialized:', isInitializedRef.current);
+    if (isInitializedRef.current) return;
+    
+    // Check if script already loaded
+    if (document.querySelector('script[src="/task.js"]')) {
+      console.log('[App] task.js already loaded, checking if WASM is ready...');
+      const checkLoaded = () => {
+        // @ts-ignore
+        if (window.Module && window.Module.FS && window.Module.calledRun) {
+          console.log('[App] WASM already initialized!');
+          setIsWasmLoaded(true);
+          window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+        } else {
+          setTimeout(checkLoaded, 100);
+        }
+      };
+      checkLoaded();
+      return;
+    }
+
+    console.log('[App] Configuring Emscripten Module...');
+    // Configure Emscripten Module for immediate init
+    // Preserve PTY if it was already set up by handleTerminalInit
+    const existingPty = window.Module?.pty;
+    window.Module = {
+      pty: existingPty, // Preserve PTY from handleTerminalInit
+      ENV: {
+        HOME: '/home/web_user'
+      },
+      
+      onAbort: (what: any) => {
+        console.error('[App] WASM abort:', what);
+      },
+      
+      preRun: [function() {
+        // @ts-ignore
+        const Module = window.Module;
+
+        const originalExit = Module.exit || function() {};
+        Module.exit = function(status: number) {
+          if (status === 130) {
+            throw { name: 'ExitStatus', message: 'Program terminated with exit(130)', status: 130 };
+          }
+          // @ts-ignore
+          originalExit.call(this, status);
+        };
+      }],
+      
+      onRuntimeInitialized: function() {
+        console.log('[App] onRuntimeInitialized called!');
+        // @ts-ignore
+        const Module = this as any;
+        const FS = Module.FS;
+        const IDBFS = FS.filesystems.IDBFS;
+        
+        // Monkey-patch syncfs to prevent concurrent operations
+        const originalSyncfs = FS.syncfs;
+        let syncfsInProgress = false;
+        const syncfsQueue: Array<{populate: boolean, callback: (err: any) => void}> = [];
+        
+        FS.syncfs = function(populate: boolean, callback: (err: any) => void) {
+          if (syncfsInProgress) {
+            syncfsQueue.push({populate, callback});
+            return;
+          }
+          
+          syncfsInProgress = true;
+          originalSyncfs(populate, (err: any) => {
+            syncfsInProgress = false;
+            callback(err);
+            
+            // Process next in queue
+            if (syncfsQueue.length > 0) {
+              const next = syncfsQueue.shift();
+              if (next) {
+                FS.syncfs(next.populate, next.callback);
+              }
+            }
+          });
+        };
+
+        try {
+          FS.mkdirTree('/home/web_user');
+          FS.mount(IDBFS, {}, '/home/web_user');
+          
+          FS.syncfs(true, (err: any) => {
+            if (err) {
+              console.error('[App] Error syncing filesystem:', err);
+            } else {
+              console.log('[App] Filesystem synced, WASM fully initialized!');
+              setIsWasmLoaded(true);
+              
+              // Initial task load if config exists
+              try {
+                FS.stat('/home/web_user/.taskrc');
+                console.log('[App] .taskrc found, dispatching refresh event');
+                window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+              } catch (e) {
+                console.log('[App] No .taskrc found yet');
+              }
+            }
+          });
+        } catch (e) {
+          console.error('[App] Failed to initialize filesystem:', e);
+        }
+      }
+    } as unknown as TaskwarriorModule;
+
+    // Load task.js
+    console.log('[App] Loading task.js...');
+    const script = document.createElement('script');
+    script.src = '/task.js';
+    script.async = true;
+    script.onload = () => {
+      console.log('[App] task.js loaded successfully');
+    };
+    script.onerror = () => {
+      console.error('[App] Failed to load task.js');
+    };
+    document.body.appendChild(script);
+  }, [isPtyReady]);
+
   return (
     <div className="h-screen w-full overflow-hidden">
-      {!isWasmLoaded && (
-        <div className="fixed inset-0 bg-[#1e1e2e] flex flex-col items-center justify-center text-[#00ff88] z-[2000]">
-          <div className="w-12 h-12 border-4 border-[#00ff88]/10 border-t-[#00ff88] rounded-full animate-spin mb-4" />
-          <p>Loading Taskwarrior WASM module...</p>
-        </div>
-      )}
+      {!isWasmLoaded && <TerminalLoader />}
 
-      <TaskDashboard onOpenTerminal={() => setIsTerminalOpen(true)} />
-      
-      <Terminal
-        isOpen={isTerminalOpen || !isWasmLoaded}
-        onClose={() => {
-          setIsTerminalOpen(false);
-          window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-        }}
-        onInit={handleTerminalInit}
-      />
+      <TaskDashboard onTerminalInit={handleTerminalInit} />
     </div>
   );
 }

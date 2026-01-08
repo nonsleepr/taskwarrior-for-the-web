@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ProjectPicker } from '../ProjectPicker/ProjectPicker';
-import { TagList } from '../Tags/TagList';
 import { TaskList } from '../TaskList/TaskList';
 import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
@@ -11,12 +9,13 @@ import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Terminal as XTerm } from 'xterm';
 
 interface TaskDashboardProps {
-  onOpenTerminal: () => void;
+  onTerminalInit: (term: XTerm) => void;
 }
 
-export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) => {
+export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterTokens, setFilterTokens] = useState<string[]>([]);
@@ -24,6 +23,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal'>('settings');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const refreshTasks = async () => {
@@ -183,12 +183,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
       // Ctrl/Cmd + K: Open terminal
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
-        onOpenTerminal();
+        setSettingsInitialTab('terminal');
+        setIsSettingsOpen(true);
       }
 
       // Ctrl/Cmd + ,: Open settings
       if ((e.ctrlKey || e.metaKey) && e.key === ',') {
         e.preventDefault();
+        setSettingsInitialTab('settings');
         setIsSettingsOpen(true);
       }
 
@@ -251,18 +253,18 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
   return (
     <div className="flex flex-col h-screen bg-background text-primary">
       {/* Header */}
-      <header className="bg-card shadow-sm px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b border-border flex-shrink-0">
+      <header className="bg-card px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-20 border-b-2 border-border flex-shrink-0">
         <div className="flex items-center gap-2 md:gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="md:hidden rounded-full h-8 w-8"
+            className="md:hidden h-8 w-8"
             title="Toggle sidebar"
           >
             <Menu size={18} />
           </Button>
-          <h1 className="text-lg md:text-xl font-semibold text-accent flex items-center gap-2">
+          <h1 className="text-lg md:text-xl font-bold text-accent flex items-center gap-2 uppercase tracking-wide">
             <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
             <span className="hidden sm:inline">Taskwarrior</span>
             <span className="sm:hidden">Tasks</span>
@@ -278,7 +280,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
               />
               <Label
                 htmlFor="show-completed"
-                className="text-xs md:text-sm text-secondary cursor-pointer select-none"
+                className="text-xs md:text-sm text-secondary cursor-pointer select-none uppercase tracking-wide"
               >
                 <span className="hidden sm:inline">Show Completed</span>
                 <span className="sm:hidden">Done</span>
@@ -289,7 +291,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
               variant="ghost"
               size="icon"
               onClick={() => setIsSettingsOpen(true)}
-              className="rounded-full h-8 w-8 md:h-10 md:w-10"
+              className="h-8 w-8 md:h-10 md:w-10"
               title="Settings"
             >
               <Settings size={18} className="md:w-5 md:h-5" />
@@ -325,21 +327,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
             </span>
           </div>
 
-          <ProjectPicker
-            tasks={tasks}
-            currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
-            onSelectProject={handleAddProjectFilter}
-            showCompleted={showCompleted}
-          />
-
-          <TagList
-            tasks={tasks}
-            currentTag={filterTokens.find(t => t.startsWith('+'))?.substring(1) || ''}
-            onSelectTag={handleAddTagFilter}
-            showCompleted={showCompleted}
-          />
-
-          <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
+          <div className="bg-card border-2 border-border overflow-hidden">
               <TaskList
                 tasks={tasks}
                 currentProject=""
@@ -363,16 +351,6 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
       </main>
       </div>
 
-      {/* Floating Terminal Button - All screens */}
-      <Button
-        onClick={onOpenTerminal}
-        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50 w-12 h-12 md:w-14 md:h-14 rounded-full bg-[#1e1e2e] text-[#00ff88] border-2 border-[#00ff88] shadow-lg hover:scale-105 active:scale-95 hover:bg-[#1e1e2e] touch-manipulation"
-        title="Open Terminal"
-        style={{ WebkitTapHighlightColor: 'transparent' }}
-      >
-        <span className="font-mono font-bold text-lg md:text-xl">{'>_'}</span>
-      </Button>
-
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -380,6 +358,8 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onOpenTerminal }) 
           // refreshTasks is called via the event listener in useEffect
           window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
         }}
+        onTerminalInit={onTerminalInit}
+        initialTab={settingsInitialTab}
       />
     </div>
   );

@@ -16,7 +16,7 @@ export const PriorityPicker: React.FC<PriorityPickerProps> = ({ priority, onChan
 
   return (
     <div
-      className={clsx("flex flex-col mr-3 select-none w-3 rounded-sm overflow-hidden", className)}
+      className={clsx("flex flex-col mr-3 select-none w-3 overflow-hidden", className)}
       title={`Current Priority: ${priority || 'None'}`}
     >
       {priorities.map((p) => (

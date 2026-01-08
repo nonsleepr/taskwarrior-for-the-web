@@ -1,32 +1,176 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { taskService } from '../../services/taskwarrior';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Settings, Terminal as TerminalIcon, X } from 'lucide-react';
+import { Terminal as XTerm } from 'xterm';
+import { FitAddon } from 'xterm-addon-fit';
+import 'xterm/css/xterm.css';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
+  onTerminalInit: (term: XTerm) => void;
+  initialTab?: 'settings' | 'terminal';
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave }) => {
+type TabType = 'settings' | 'terminal';
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  onSave, 
+  onTerminalInit,
+  initialTab = 'settings'
+}) => {
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
   const [config, setConfig] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // Terminal refs
+  const terminalRef = useRef<HTMLDivElement>(null);
+  const xtermRef = useRef<XTerm | null>(null);
+  const fitAddonRef = useRef<FitAddon | null>(null);
+  const hasCalledInitRef = useRef(false);
 
+  // Detect dark mode
+  const isDarkMode = () => {
+    if (typeof window !== 'undefined') {
+      return document.documentElement.classList.contains('dark') ||
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  };
+
+  // Get Solarized theme colors based on mode
+  const getTerminalTheme = () => {
+    const dark = isDarkMode();
+    
+    if (dark) {
+      return {
+        background: '#002b36',
+        foreground: '#839496',
+        cursor: '#268bd2',
+        cursorAccent: '#002b36',
+        black: '#073642',
+        red: '#dc322f',
+        green: '#859900',
+        yellow: '#b58900',
+        blue: '#268bd2',
+        magenta: '#d33682',
+        cyan: '#2aa198',
+        white: '#eee8d5',
+        brightBlack: '#002b36',
+        brightRed: '#cb4b16',
+        brightGreen: '#586e75',
+        brightYellow: '#657b83',
+        brightBlue: '#839496',
+        brightMagenta: '#6c71c4',
+        brightCyan: '#93a1a1',
+        brightWhite: '#fdf6e3'
+      };
+    } else {
+      return {
+        background: '#fdf6e3',
+        foreground: '#657b83',
+        cursor: '#268bd2',
+        cursorAccent: '#fdf6e3',
+        black: '#073642',
+        red: '#dc322f',
+        green: '#859900',
+        yellow: '#b58900',
+        blue: '#268bd2',
+        magenta: '#d33682',
+        cyan: '#2aa198',
+        white: '#eee8d5',
+        brightBlack: '#002b36',
+        brightRed: '#cb4b16',
+        brightGreen: '#586e75',
+        brightYellow: '#657b83',
+        brightBlue: '#839496',
+        brightMagenta: '#6c71c4',
+        brightCyan: '#93a1a1',
+        brightWhite: '#fdf6e3'
+      };
+    }
+  };
+
+  // Shared fit function - MUST be defined before terminal initialization
+  const performFit = React.useCallback(() => {
+    if (!xtermRef.current || !fitAddonRef.current || !terminalRef.current) return;
+
+    try {
+      if (terminalRef.current.offsetParent && terminalRef.current.clientWidth > 0) {
+        fitAddonRef.current.fit();
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (!msg.includes('dimensions') && !msg.includes('undefined')) {
+        console.warn('Terminal fit failed:', e);
+      }
+    }
+  }, []);
+
+  // Initialize terminal immediately on mount (even if modal is closed)
+  // This is required because WASM needs PTY to be ready before it initializes
+  useEffect(() => {
+    if (!terminalRef.current || xtermRef.current || hasCalledInitRef.current) {
+      return;
+    }
+
+    hasCalledInitRef.current = true;
+
+    const theme = getTerminalTheme();
+    const term = new XTerm({
+      cursorBlink: true,
+      fontSize: 14,
+      fontFamily: '"Courier New", "Courier", "Lucida Console", "Monaco", monospace',
+      theme
+    });
+
+    const fitAddon = new FitAddon();
+    term.loadAddon(fitAddon);
+    
+    term.open(terminalRef.current);
+    
+    xtermRef.current = term;
+    fitAddonRef.current = fitAddon;
+
+    const resizeObserver = new ResizeObserver(() => {
+      requestAnimationFrame(performFit);
+    });
+
+    if (terminalRef.current) {
+      resizeObserver.observe(terminalRef.current);
+    }
+
+    // Initialize PTY and WASM
+    onTerminalInit(term);
+    
+    setTimeout(() => requestAnimationFrame(performFit), 100);
+
+    return () => {
+      resizeObserver.disconnect();
+      term.dispose();
+      xtermRef.current = null;
+      fitAddonRef.current = null;
+    };
+  }, [onTerminalInit, performFit]);
+
+  // Update active tab when initialTab prop changes
   useEffect(() => {
     if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'settings') {
       loadConfig();
     }
-  }, [isOpen]);
+  }, [isOpen, activeTab]);
 
   const loadConfig = async () => {
     setIsLoading(true);
@@ -57,48 +201,177 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
     }
   };
 
+  // Fit terminal when switching to terminal tab
+  useEffect(() => {
+    if (isOpen && activeTab === 'terminal' && xtermRef.current) {
+      const timer = setTimeout(() => {
+        if (!xtermRef.current) return;
+        try {
+          if (terminalRef.current?.offsetParent) {
+            xtermRef.current.focus();
+            performFit();
+          }
+        } catch (e) {
+          console.warn('Failed to focus terminal:', e);
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, activeTab, performFit]);
+
+  // Listen for theme changes
+  useEffect(() => {
+    if (!xtermRef.current) return;
+
+    const updateTheme = () => {
+      if (xtermRef.current) {
+        const theme = getTerminalTheme();
+        xtermRef.current.options.theme = theme;
+      }
+    };
+
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => updateTheme();
+    mediaQuery.addEventListener('change', handleChange);
+
+    return () => {
+      observer.disconnect();
+      mediaQuery.removeEventListener('change', handleChange);
+    };
+  }, []);
+
+  // Handle Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[95vh] sm:max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>
-            Edit your .taskrc configuration file:
-          </DialogDescription>
-        </DialogHeader>
-        
-        <div className="flex-1 overflow-y-auto min-h-0 py-4">
-          {error && (
-            <div className="mb-4 p-3 bg-destructive/10 text-destructive rounded-md text-xs sm:text-sm border border-destructive">
-              {error}
+    <>
+      {/* Backdrop - only show when open */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[900] animate-in fade-in duration-200"
+          onClick={onClose}
+        />
+      )}
+      
+      {/* HUD Panel - always rendered, just positioned off-screen when closed */}
+      <div 
+        className={`fixed left-0 right-0 z-[1000] flex justify-center ${isOpen ? 'top-0 animate-in slide-in-from-top duration-300' : ''}`}
+        style={!isOpen ? { top: '-9999px' } : undefined}
+      >
+        <div className="bg-card border-2 border-border w-full max-w-6xl mx-4 mt-4 flex flex-col max-h-[85vh] shadow-2xl">
+          {/* Header */}
+          <div className="px-4 md:px-6 py-3 md:py-4 bg-card flex justify-between items-center border-b-2 border-border flex-shrink-0">
+            <div>
+              <h2 className="text-lg md:text-xl font-bold text-accent uppercase tracking-wide">
+                {activeTab === 'settings' ? 'Settings' : 'Terminal'}
+              </h2>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">
+                {activeTab === 'settings' 
+                  ? 'Edit your .taskrc configuration file' 
+                  : 'Taskwarrior Interactive Shell'}
+              </p>
+            </div>
+            <button 
+              onClick={onClose}
+              className="text-destructive hover:text-destructive/80 transition-colors focus:outline-none border-2 border-destructive px-3 py-1 hover:bg-destructive/10"
+              title="Close (Esc)"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div className="px-4 md:px-6 bg-muted border-b-2 border-border flex gap-2 flex-shrink-0">
+            <button
+              onClick={() => setActiveTab('settings')}
+              className={`px-4 py-2 font-mono font-bold uppercase tracking-wide text-sm flex items-center gap-2 border-b-2 transition-colors ${
+                activeTab === 'settings'
+                  ? 'border-accent text-accent'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Settings size={16} />
+              Settings
+            </button>
+            <button
+              onClick={() => setActiveTab('terminal')}
+              className={`px-4 py-2 font-mono font-bold uppercase tracking-wide text-sm flex items-center gap-2 border-b-2 transition-colors ${
+                activeTab === 'terminal'
+                  ? 'border-accent text-accent'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <TerminalIcon size={16} />
+              Terminal
+              <span className="text-xs opacity-60">Ctrl+K</span>
+            </button>
+          </div>
+          
+          {/* Content */}
+          <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
+            {/* Settings content - hidden when terminal tab is active */}
+            <div className={`flex-1 overflow-y-auto p-4 md:p-6 ${activeTab !== 'settings' ? 'hidden' : ''}`}>
+              {error && (
+                <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive">
+                  {error}
+                </div>
+              )}
+
+              <Textarea
+                value={config}
+                onChange={(e) => setConfig(e.target.value)}
+                spellCheck={false}
+                className="w-full h-64 md:h-96 font-mono text-xs sm:text-sm resize-none"
+                disabled={isLoading}
+              />
+            </div>
+            
+            {/* Terminal - always rendered in the same location */}
+            <div 
+              ref={terminalRef}
+              className={`p-2 overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1' : 'hidden'}`}
+              style={{ minHeight: '400px' }}
+            />
+          </div>
+          
+          {/* Footer - only show for settings tab */}
+          {activeTab === 'settings' && (
+            <div className="px-4 md:px-6 py-3 md:py-4 bg-card border-t-2 border-border flex gap-2 justify-end flex-shrink-0">
+              <Button
+                onClick={onClose}
+                variant="outline"
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Saving...' : 'Save & Reload'}
+              </Button>
             </div>
           )}
-
-          <Textarea
-            value={config}
-            onChange={(e) => setConfig(e.target.value)}
-            spellCheck={false}
-            className="w-full h-48 sm:h-64 md:h-80 font-mono text-xs sm:text-sm resize-none sm:resize-y"
-            disabled={isLoading}
-          />
         </div>
-        
-        <DialogFooter className="flex-shrink-0">
-          <Button
-            onClick={onClose}
-            variant="outline"
-            disabled={isLoading}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleSave}
-            disabled={isLoading}
-          >
-            {isLoading ? 'Saving...' : 'Save & Reload'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </>
   );
 };

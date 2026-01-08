@@ -350,7 +350,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
           
           {task.project && (
             <div className="flex items-center gap-2 mb-3">
-              <span className="px-3 py-1 bg-surface text-accent text-sm rounded-md">
+              <span className="px-3 py-1 bg-surface text-accent text-sm border border-border">
                 {task.project}
               </span>
               <Button

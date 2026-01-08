@@ -81,7 +81,7 @@ export const TagList: React.FC<TagListProps> = ({
           <button
             key={tag}
             className={clsx(
-              "px-3 py-1 text-sm rounded-full border transition-colors whitespace-nowrap shrink-0",
+              "px-3 py-1 text-sm border-2 transition-colors whitespace-nowrap shrink-0",
               currentTag === tag
                 ? "bg-accent text-inverted border-accent"
                 : "bg-card text-secondary border-border hover:border-accent hover:text-primary"

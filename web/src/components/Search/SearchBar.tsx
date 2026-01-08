@@ -138,13 +138,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 p-2 bg-card border border-border rounded-lg focus-within:ring-2 focus-within:ring-accent focus-within:border-transparent cursor-text"
+      className="flex flex-wrap items-center gap-2 p-2 bg-card border-2 border-border focus-within:ring-2 focus-within:ring-accent cursor-text"
       onClick={() => inputRef.current?.focus()}
     >
       {tokens.map((token, index) => (
         <span
           key={`${token}-${index}`}
-          className="flex items-center gap-1 px-2 py-1 bg-highlight text-accent text-sm rounded-full"
+          className="flex items-center gap-1 px-2 py-1 bg-highlight text-accent text-sm border border-border"
         >
           <span>{token}</span>
           <button
@@ -152,7 +152,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               e.stopPropagation();
               handleRemoveToken(index);
             }}
-            className="p-0.5 hover:bg-surface rounded-full transition-colors"
+            className="p-0.5 hover:bg-surface transition-colors"
           >
             <X size={14} />
           </button>
@@ -165,7 +165,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         value={inputValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        className="flex-1 min-w-[120px] outline-none text-sm bg-transparent text-primary placeholder-secondary"
+        className="flex-1 min-w-[120px] outline-none text-sm bg-transparent text-primary placeholder-secondary border-0"
         placeholder={tokens.length === 0 ? "Filter tasks..." : ""}
       />
     </div>

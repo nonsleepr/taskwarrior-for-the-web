@@ -119,7 +119,7 @@ export const TaskList: React.FC<TaskListProps> = ({
         >
           <div className="flex items-stretch">
             <div className="pl-4 py-4 pr-3 flex items-start">
-              <input
+                <input
                 type="checkbox"
                 checked={task.status === 'completed' || task.status === 'deleted'}
                 onChange={(e) => {
@@ -127,7 +127,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                   onToggleStatus(task);
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-5 h-5 mt-0.5 text-accent rounded focus:ring-accent border-border cursor-pointer bg-card"
+                className="w-5 h-5 mt-0.5 text-accent focus:ring-accent border-border cursor-pointer bg-card"
               />
             </div>
             
@@ -151,7 +151,7 @@ export const TaskList: React.FC<TaskListProps> = ({
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-secondary">
                 {task.project && (
                   <span
-                    className="font-medium text-secondary bg-surface px-1.5 py-0.5 rounded group/project relative hover:bg-highlight cursor-pointer"
+                    className="font-medium text-secondary bg-surface px-1.5 py-0.5 border border-border group/project relative hover:bg-highlight cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
                       if (task.project) onProjectClick(task.project);
@@ -163,7 +163,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                         e.stopPropagation();
                         onRemoveProject(task);
                       }}
-                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-primary rounded-full p-0.5 opacity-0 group-hover/project:opacity-100 transition-opacity shadow-sm border border-border"
+                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-primary p-0.5 opacity-0 group-hover/project:opacity-100 transition-opacity border border-border"
                       title="Remove project"
                     >
                       <X size={8} />
@@ -174,7 +174,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                 {task.tags?.map(tag => (
                   <span
                     key={tag}
-                    className="text-accent bg-surface px-1.5 py-0.5 rounded group/tag relative hover:bg-highlight cursor-pointer"
+                    className="text-accent bg-surface px-1.5 py-0.5 border border-border group/tag relative hover:bg-highlight cursor-pointer"
                     onClick={(e) => {
                       e.stopPropagation();
                       onTagClick(tag);
@@ -186,7 +186,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                         e.stopPropagation();
                         onRemoveTag(task, tag);
                       }}
-                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-accent rounded-full p-0.5 opacity-0 group-hover/tag:opacity-100 transition-opacity shadow-sm border border-border"
+                      className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-accent p-0.5 opacity-0 group-hover/tag:opacity-100 transition-opacity border border-border"
                       title="Remove tag"
                     >
                       <X size={8} />
@@ -201,7 +201,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                   const { colorClass, icon, label } = getDueDateStatus(task.due);
                   return (
                     <span className={clsx(
-                      "px-2 py-1 text-xs font-medium rounded-md flex items-center gap-1",
+                      "px-2 py-1 text-xs font-medium border border-border flex items-center gap-1",
                       colorClass
                     )} title={`Due: ${formatTaskDate(task.due)}`}>
                       <span>{icon}</span>
@@ -211,7 +211,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                 })()}
                 {task.urgency !== undefined && (
                   <span
-                    className="px-3 py-1 text-xs font-bold rounded-full shadow-sm text-white"
+                    className="px-3 py-1 text-xs font-bold border-2 border-border text-white"
                     style={{ background: getUrgencyColor(task.urgency) }}
                     title={`Urgency Score: ${task.urgency.toFixed(2)}`}
                   >

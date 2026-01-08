@@ -4,89 +4,89 @@
 
 @layer base {
   :root {
-    /* ShadCN Variables - Light Mode */
-    --background: 44 33% 97%;
-    --foreground: 192 28% 38%;
-    --card: 44 33% 97%;
-    --card-foreground: 192 28% 38%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 192 28% 38%;
-    --primary: 198 100% 41%;
-    --primary-foreground: 44 33% 97%;
-    --secondary: 168 48% 38%;
-    --secondary-foreground: 44 33% 97%;
-    --muted: 44 33% 92%;
-    --muted-foreground: 192 81% 55%;
-    --accent: 198 100% 41%;
-    --accent-foreground: 44 33% 97%;
-    --destructive: 0 65% 51%;
-    --destructive-foreground: 44 33% 97%;
-    --border: 44 33% 92%;
-    --input: 44 33% 92%;
-    --ring: 198 100% 41%;
-    --radius: 0.5rem;
+    /* Solarized Light - TUI style */
+    --background: 44 33% 97%; /* base3 #fdf6e3 */
+    --foreground: 192 28% 38%; /* base00 #657b83 */
+    --card: 44 33% 92%; /* base2 #eee8d5 */
+    --card-foreground: 192 28% 38%; /* base00 */
+    --popover: 44 33% 97%; /* base3 */
+    --popover-foreground: 192 28% 38%; /* base00 */
+    --primary: 192 28% 38%; /* base00 */
+    --primary-foreground: 44 33% 97%; /* base3 */
+    --secondary: 168 48% 38%; /* cyan #2aa198 */
+    --secondary-foreground: 44 33% 97%; /* base3 */
+    --muted: 44 33% 92%; /* base2 */
+    --muted-foreground: 192 81% 55%; /* base1 #93a1a1 */
+    --accent: 198 100% 41%; /* blue #268bd2 */
+    --accent-foreground: 44 33% 97%; /* base3 */
+    --destructive: 0 65% 51%; /* red #dc322f */
+    --destructive-foreground: 44 33% 97%; /* base3 */
+    --border: 192 81% 55%; /* base1 #93a1a1 - less contrast */
+    --input: 44 33% 92%; /* base2 */
+    --ring: 198 100% 41%; /* blue */
+    --radius: 0rem;
 
     /* Legacy variables for gradual migration */
     --bg-surface: #eee8d5;
-    --bg-highlight: #eee8d5;
+    --bg-highlight: #fdf6e3;
     --text-inverted: #fdf6e3;
   }
 
   .dark {
-    /* ShadCN Variables - Dark Mode */
-    --background: 193 100% 11%;
-    --foreground: 186 14% 53%;
-    --card: 193 100% 11%;
-    --card-foreground: 186 14% 53%;
-    --popover: 193 43% 13%;
-    --popover-foreground: 186 14% 53%;
-    --primary: 198 100% 41%;
-    --primary-foreground: 44 33% 97%;
-    --secondary: 168 48% 38%;
-    --secondary-foreground: 44 33% 97%;
-    --muted: 193 43% 13%;
-    --muted-foreground: 192 81% 55%;
-    --accent: 198 100% 41%;
-    --accent-foreground: 44 33% 97%;
-    --destructive: 0 65% 51%;
-    --destructive-foreground: 44 33% 97%;
-    --border: 193 43% 13%;
-    --input: 193 43% 13%;
-    --ring: 198 100% 41%;
+    /* Solarized Dark - TUI style */
+    --background: 193 100% 11%; /* base03 #002b36 */
+    --foreground: 186 14% 53%; /* base0 #839496 */
+    --card: 193 43% 13%; /* base02 #073642 */
+    --card-foreground: 186 14% 53%; /* base0 */
+    --popover: 193 100% 11%; /* base03 */
+    --popover-foreground: 186 14% 53%; /* base0 */
+    --primary: 186 14% 53%; /* base0 */
+    --primary-foreground: 193 100% 11%; /* base03 */
+    --secondary: 168 48% 38%; /* cyan #2aa198 */
+    --secondary-foreground: 193 100% 11%; /* base03 */
+    --muted: 193 43% 13%; /* base02 */
+    --muted-foreground: 192 28% 38%; /* base00 #657b83 */
+    --accent: 198 100% 41%; /* blue #268bd2 */
+    --accent-foreground: 193 100% 11%; /* base03 */
+    --destructive: 0 65% 51%; /* red #dc322f */
+    --destructive-foreground: 44 33% 97%; /* base3 */
+    --border: 192 28% 38%; /* base00 #657b83 - less contrast */
+    --input: 193 43% 13%; /* base02 */
+    --ring: 198 100% 41%; /* blue */
 
     /* Legacy variables for gradual migration */
     --bg-surface: #073642;
-    --bg-highlight: #073642;
+    --bg-highlight: #002b36;
     --text-inverted: #002b36;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* ShadCN Variables - Dark Mode */
-    --background: 193 100% 11%;
-    --foreground: 186 14% 53%;
-    --card: 193 100% 11%;
-    --card-foreground: 186 14% 53%;
-    --popover: 193 43% 13%;
-    --popover-foreground: 186 14% 53%;
-    --primary: 198 100% 41%;
-    --primary-foreground: 44 33% 97%;
-    --secondary: 168 48% 38%;
-    --secondary-foreground: 44 33% 97%;
-    --muted: 193 43% 13%;
-    --muted-foreground: 192 81% 55%;
-    --accent: 198 100% 41%;
-    --accent-foreground: 44 33% 97%;
-    --destructive: 0 65% 51%;
-    --destructive-foreground: 44 33% 97%;
-    --border: 193 43% 13%;
-    --input: 193 43% 13%;
-    --ring: 198 100% 41%;
+    /* Solarized Dark - TUI style */
+    --background: 193 100% 11%; /* base03 #002b36 */
+    --foreground: 186 14% 53%; /* base0 #839496 */
+    --card: 193 43% 13%; /* base02 #073642 */
+    --card-foreground: 186 14% 53%; /* base0 */
+    --popover: 193 100% 11%; /* base03 */
+    --popover-foreground: 186 14% 53%; /* base0 */
+    --primary: 186 14% 53%; /* base0 */
+    --primary-foreground: 193 100% 11%; /* base03 */
+    --secondary: 168 48% 38%; /* cyan #2aa198 */
+    --secondary-foreground: 193 100% 11%; /* base03 */
+    --muted: 193 43% 13%; /* base02 */
+    --muted-foreground: 192 28% 38%; /* base00 #657b83 */
+    --accent: 198 100% 41%; /* blue #268bd2 */
+    --accent-foreground: 193 100% 11%; /* base03 */
+    --destructive: 0 65% 51%; /* red #dc322f */
+    --destructive-foreground: 44 33% 97%; /* base3 */
+    --border: 192 28% 38%; /* base00 #657b83 - less contrast */
+    --input: 193 43% 13%; /* base02 */
+    --ring: 198 100% 41%; /* blue */
 
     /* Legacy variables for gradual migration */
     --bg-surface: #073642;
-    --bg-highlight: #073642;
+    --bg-highlight: #002b36;
     --text-inverted: #002b36;
   }
 }
@@ -99,11 +99,9 @@ html {
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: 'Courier New', 'Courier', 'Lucida Console', 'Monaco', monospace;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   /* Fix for mobile Firefox layout issues */
@@ -111,10 +109,72 @@ body {
   overflow: hidden;
   position: fixed;
   width: 100%;
+  letter-spacing: 0.02em;
 }
 
 #root {
   /* Ensure root container fills viewport properly in Firefox */
   height: 100%;
   overflow: hidden;
+}
+
+/* TUI-style blocked borders and box drawing */
+* {
+  border-radius: 0 !important;
+}
+
+/* Double-line borders for major containers */
+.tui-border {
+  border: 2px solid hsl(var(--border));
+  box-shadow: none !important;
+}
+
+/* Single-line borders for nested elements */
+.tui-border-light {
+  border: 1px solid hsl(var(--border));
+}
+
+/* Block-style buttons */
+button, .button {
+  border: 1px solid hsl(var(--border));
+  font-family: 'Courier New', 'Courier', 'Lucida Console', 'Monaco', monospace;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Input fields with TUI style */
+input, textarea, select {
+  font-family: 'Courier New', 'Courier', 'Lucida Console', 'Monaco', monospace;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--input));
+}
+
+/* Remove all rounded corners globally */
+.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full {
+  border-radius: 0 !important;
+}
+
+/* Box-drawing characters for dividers */
+.tui-divider {
+  border-top: 1px solid hsl(var(--border));
+  position: relative;
+}
+
+.tui-divider::before {
+  content: '├';
+  position: absolute;
+  left: -2px;
+  top: -0.6em;
+  background: hsl(var(--background));
+  padding-right: 2px;
+}
+
+.tui-divider::after {
+  content: '┤';
+  position: absolute;
+  right: -2px;
+  top: -0.6em;
+  background: hsl(var(--background));
+  padding-left: 2px;
 }

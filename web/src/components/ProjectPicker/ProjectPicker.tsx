@@ -203,7 +203,7 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
         <button
           onClick={handleRootClick}
           className={clsx(
-            "p-1.5 rounded-full border transition-all flex items-center justify-center",
+            "p-1.5 border-2 transition-all flex items-center justify-center",
             !viewPath
               ? "bg-accent text-inverted border-accent"
               : "bg-card text-secondary border-border hover:border-accent hover:text-primary"
@@ -222,9 +222,9 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
               <button
                 onClick={() => handleBreadcrumbClick(crumb.path)}
                 className={clsx(
-                  "px-3 py-1 text-sm rounded-full border transition-all",
+                  "px-3 py-1 text-sm border-2 transition-all",
                   isSelected
-                    ? "bg-accent text-inverted border-accent shadow-[0_0_12px_var(--accent-primary)]"
+                    ? "bg-accent text-inverted border-accent"
                     : "bg-card text-secondary border-border hover:border-accent hover:text-primary"
                 )}
               >
@@ -284,10 +284,10 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
                   draggable
                   onDragStart={(e) => handleDragStart(e, child._fullPath)}
                   className={clsx(
-                    "px-4 py-3 rounded-xl transition-all border shrink-0 flex items-center justify-between gap-6 min-w-[200px] group relative",
+                    "px-4 py-3 transition-all border-2 shrink-0 flex items-center justify-between gap-6 min-w-[200px] group relative",
                     isSelected
-                      ? "!bg-accent !text-inverted !border-accent shadow-sm"
-                      : "bg-card border-border hover:bg-surface hover:border-accent/30 hover:shadow-sm"
+                      ? "!bg-accent !text-inverted !border-accent"
+                      : "bg-card border-border hover:bg-surface hover:border-accent/30"
                   )}
                 >
                   <div className="flex flex-col items-start gap-0.5">
@@ -316,11 +316,11 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
                       {percentage}%
                     </div>
                     <div className={clsx(
-                      "w-16 h-1.5 rounded-full overflow-hidden",
+                      "w-16 h-1.5 overflow-hidden",
                       isSelected ? "bg-inverted/20" : "bg-surface-hover"
                     )}>
                       <div
-                        className={clsx("h-full rounded-full transition-all duration-500 ease-out", progressColor)}
+                        className={clsx("h-full transition-all duration-500 ease-out", progressColor)}
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
@@ -329,7 +329,7 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = ({
                   {hasChildren && (
                     <div
                       className={clsx(
-                        "pl-2 cursor-pointer rounded-r-sm transition-colors",
+                        "pl-2 cursor-pointer transition-colors",
                         isSelected ? "hover:bg-inverted/10" : "hover:bg-surface-hover"
                       )}
                       onClick={(e) => handleDrillDown(e, child._fullPath)}
