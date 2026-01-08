@@ -166,7 +166,7 @@
             
             emcmake cmake -S . -B build \
               -DCMAKE_CXX_FLAGS="-O2 -std=c++17 -fexceptions" \
-              -DCMAKE_EXE_LINKER_FLAGS="-fexceptions -s DISABLE_EXCEPTION_CATCHING=0 -s WASM=1 -s NO_EXIT_RUNTIME=1 -s INVOKE_RUN=0 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=67108864 -s FORCE_FILESYSTEM=1 -s ASYNCIFY=1 -s FETCH=1 -lidbfs.js -s EXPORTED_RUNTIME_METHODS=['wasmMemory','FS','callMain'] -s EXPORTED_FUNCTIONS=['_main','_malloc','_free'] --js-library=$(pwd)/web/emscripten-pty.js --bind" \
+              -DCMAKE_EXE_LINKER_FLAGS="-fexceptions -s DISABLE_EXCEPTION_CATCHING=0 -s WASM=1 -s NO_EXIT_RUNTIME=1 -s INVOKE_RUN=0 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=67108864 -s FORCE_FILESYSTEM=1 -s ASYNCIFY=1 -s ASYNCIFY_IMPORTS=['emscripten_sleep','emscripten_fetch','emscripten_fetch_close'] -s ASYNCIFY_STACK_SIZE=32768 -s ASYNCIFY_IGNORE_INDIRECT=0 -s FETCH=1 -lidbfs.js -s EXPORTED_RUNTIME_METHODS=['wasmMemory','FS','callMain'] -s EXPORTED_FUNCTIONS=['_main','_malloc','_free'] --js-library=$(pwd)/web/emscripten-pty.js --bind" \
               -DCMAKE_BUILD_TYPE=Release \
               -DCMAKE_CXX_STANDARD=17 \
               -D_HAS_CXX17=ON \

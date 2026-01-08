@@ -338,7 +338,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={config}
                   onChange={(e) => setConfig(e.target.value)}
                   spellCheck={false}
-                  className="w-full flex-1 font-mono text-xs sm:text-sm resize-none"
+                  className="w-full flex-1 min-h-0 font-mono text-xs sm:text-sm resize-none"
                   disabled={isLoading}
                 />
               </TabsContent>
@@ -348,7 +348,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Use absolute positioning when hidden to remove from flex flow */}
               <div 
                 ref={terminalRef}
-                className={`p-4 md:p-6 overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
+                className={`overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
               />
             </div>
           </Tabs>
