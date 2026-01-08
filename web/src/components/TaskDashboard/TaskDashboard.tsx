@@ -379,6 +379,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
             isOpen={isSidebarOpen}
             onClose={() => setIsSidebarOpen(false)}
             showCompleted={showCompleted}
+            onTagClick={handleAddTagFilter}
           />
 
           {/* Main Content */}

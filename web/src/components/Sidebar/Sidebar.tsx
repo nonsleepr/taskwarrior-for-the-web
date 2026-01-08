@@ -12,6 +12,7 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   showCompleted: boolean;
+  onTagClick?: (tag: string) => void;
 }
 
 interface ProjectNodeProps {
@@ -40,7 +41,7 @@ const ProjectNode: React.FC<ProjectNodeProps> = ({
     <div>
       <button
         className={clsx(
-          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors leading-relaxed",
+          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors leading-relaxed normal-case",
           isSelected && "bg-surface font-medium"
         )}
         style={{ paddingLeft: `${paddingLeft}px` }}
@@ -69,7 +70,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectProject,
   isOpen,
   onClose,
-  showCompleted
+  showCompleted,
+  onTagClick
 }) => {
   const projectTree = useMemo(() => {
     const projects = new Set<string>();
@@ -96,6 +98,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
       });
     });
     return tree;
+  }, [tasks, showCompleted]);
+
+  const tagCloud = useMemo(() => {
+    const tagCounts = new Map<string, number>();
+    tasks.forEach(task => {
+      const isCompleted = task.status === 'completed' || task.status === 'deleted';
+      if (task.tags && (showCompleted || !isCompleted)) {
+        task.tags.forEach(tag => {
+          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        });
+      }
+    });
+
+    // Sort by count descending, then alphabetically
+    return Array.from(tagCounts.entries())
+      .sort((a, b) => {
+        if (b[1] !== a[1]) {
+          return b[1] - a[1]; // Sort by count descending
+        }
+        return a[0].localeCompare(b[0]); // Then alphabetically
+      });
   }, [tasks, showCompleted]);
 
   const handleDragStart = (e: React.DragEvent, value: string) => {
@@ -139,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
       </div>
 
-      <div className="p-4 flex-1 overflow-y-auto">
+      <div className="p-4 overflow-y-auto">
         <div className="space-y-0">
           <button
             className={clsx(
@@ -155,6 +178,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           {renderProjectNode(projectTree)}
         </div>
+
+        {/* Tag Cloud Section */}
+        {onTagClick && tagCloud.length > 0 && (
+          <div className="mt-6 pt-4 border-t border-border">
+            <h2 className="text-sm font-medium text-secondary uppercase tracking-wider mb-2 px-2">Tags</h2>
+            <div className="flex flex-wrap gap-1">
+              {tagCloud.map(([tag, count]) => (
+                <button
+                  key={tag}
+                  className="px-2 py-0.5 text-xs rounded bg-surface hover:bg-accent hover:text-accent-foreground text-primary transition-colors normal-case"
+                  onClick={() => {
+                    onTagClick(tag);
+                    if (window.innerWidth < 768) onClose();
+                  }}
+                >
+                  {tag} <span className="text-secondary">({count})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
