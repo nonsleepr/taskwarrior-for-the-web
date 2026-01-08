@@ -50,16 +50,20 @@ This document tracks planned improvements and features for the project.
 - [x] **Add Undo button in header**
   - Position next to Sync button
   - Use `lucide-react` Undo2 icon
-  - Disabled when no operations to undo
+  - Always enabled (except when actively undoing)
+  - Tooltip: "Undo Last Action" + "Ctrl+Z"
 
 - [x] **Add `undo()` method to TaskService**
-  - Execute `task undo` command
+  - Execute `task undo rc.confirmation=off` command
   - Parse output to determine if undo was successful
-  - Handle "No operations to undo" case
+  - Handle "No operations to undo" case with error detection
+  - Improved pattern matching for success/failure cases
 
-- [x] **Track undo availability**
-  - Check if undo is available after each operation
-  - Update UI state accordingly
+- [x] **Simplify undo availability logic**
+  - Removed complex filesystem checks (TaskChampion SQLite backend makes checks unreliable)
+  - Button always enabled - let Taskwarrior handle the error case gracefully
+  - Error notification banner shows when undo fails
+  - Matches CLI behavior
 
 ### Recurrence Editor
 
@@ -142,3 +146,7 @@ This document tracks planned improvements and features for the project.
   - Investigate xterm.js terminal memory usage
   - Look for React component cleanup issues (useEffect cleanup)
   - Consider adding memory profiling tools/instrumentation
+
+## Known Implementation Details
+
+- **SettingsModal rendering strategy**: The modal component is always rendered in the DOM but positioned off-screen (`top: -9999px, left: -9999px`) when closed. This prevents the terminal PTY from being destroyed and recreated on every open/close, which would break WASM interop. The modal is only moved on-screen when `isOpen === true`. Accessibility snapshot tools may show the off-screen modal content, but it's not visible to users.
