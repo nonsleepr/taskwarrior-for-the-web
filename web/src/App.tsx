@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { TaskDashboard } from './components/TaskDashboard/TaskDashboard';
 import { TerminalLoader } from './components/Loader/TerminalLoader';
+import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
 import { Terminal as XTerm } from 'xterm';
 import { TaskwarriorModule, taskService } from './services/taskwarrior';
 import { SHELL_PROMPT, HOME_PATH, SIGINT_EXIT_CODE, TASKRC_PATH } from './constants';
@@ -277,11 +278,13 @@ function App() {
   }, [isPtyReady]);
 
   return (
-    <div className="h-screen w-full overflow-hidden">
-      {!isWasmLoaded && <TerminalLoader />}
+    <ErrorBoundary name="App">
+      <div className="h-screen w-full overflow-hidden">
+        {!isWasmLoaded && <TerminalLoader />}
 
-      <TaskDashboard onTerminalInit={handleTerminalInit} />
-    </div>
+        <TaskDashboard onTerminalInit={handleTerminalInit} />
+      </div>
+    </ErrorBoundary>
   );
 }
 

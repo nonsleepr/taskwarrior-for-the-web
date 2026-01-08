@@ -14,6 +14,7 @@ import { SearchBar } from '../Search/SearchBar';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Logo } from '../Logo/Logo';
 import { QuickAddTask } from '../QuickAddTask/QuickAddTask';
+import { InlineErrorBoundary } from '../ErrorBoundary/ErrorBoundary';
 
 import { Task } from '../../types/task';
 import { taskService } from '../../services/taskwarrior';
@@ -462,15 +463,17 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
 
         {/* Content Area with Sidebar */}
         <div className="flex flex-1 overflow-hidden">
-          <Sidebar
-            tasks={tasks}
-            currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
-            onSelectProject={handleAddProjectFilter}
-            isOpen={isSidebarOpen}
-            onClose={() => setIsSidebarOpen(false)}
-            showCompleted={showCompleted}
-            onTagClick={handleAddTagFilter}
-          />
+          <InlineErrorBoundary fallbackMessage="Error loading sidebar">
+            <Sidebar
+              tasks={tasks}
+              currentProject={filterTokens.find(t => t.startsWith('project:'))?.substring(8) || ''}
+              onSelectProject={handleAddProjectFilter}
+              isOpen={isSidebarOpen}
+              onClose={() => setIsSidebarOpen(false)}
+              showCompleted={showCompleted}
+              onTagClick={handleAddTagFilter}
+            />
+          </InlineErrorBoundary>
 
           {/* Main Content */}
           <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
@@ -483,12 +486,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
               
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6 gap-2 sm:gap-4">
                 <div className="flex-1 w-full sm:w-auto">
-                  <SearchBar
-                    tokens={filterTokens}
-                    onTokensChange={setFilterTokens}
-                    inputValue={filterInput}
-                    onInputChange={setFilterInput}
-                  />
+                  <InlineErrorBoundary fallbackMessage="Error loading search">
+                    <SearchBar
+                      tokens={filterTokens}
+                      onTokensChange={setFilterTokens}
+                      inputValue={filterInput}
+                      onInputChange={setFilterInput}
+                    />
+                  </InlineErrorBoundary>
                 </div>
                 <span className="text-xs md:text-sm text-secondary whitespace-nowrap">
                   {tasks.length} tasks
@@ -496,21 +501,23 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
               </div>
 
               <div className="bg-card border-2 border-border overflow-hidden">
-                <TaskList
-                  tasks={tasks}
-                  onTaskClick={handleTaskClick}
-                  onToggleStatus={handleToggleStatus}
-                  onRemoveProject={handleRemoveProject}
-                  onRemoveTag={handleRemoveTag}
-                  onAssignProject={handleAssignProject}
-                  onAssignTag={handleAssignTag}
-                  onPriorityChange={handlePriorityChange}
-                  onProjectClick={handleAddProjectFilter}
-                  onTagClick={handleAddTagFilter}
-                  isLoading={isLoading}
-                  expandedTaskId={selectedTask?.uuid || null}
-                  onTaskUpdate={handleTaskUpdate}
-                />
+                <InlineErrorBoundary fallbackMessage="Error loading task list">
+                  <TaskList
+                    tasks={tasks}
+                    onTaskClick={handleTaskClick}
+                    onToggleStatus={handleToggleStatus}
+                    onRemoveProject={handleRemoveProject}
+                    onRemoveTag={handleRemoveTag}
+                    onAssignProject={handleAssignProject}
+                    onAssignTag={handleAssignTag}
+                    onPriorityChange={handlePriorityChange}
+                    onProjectClick={handleAddProjectFilter}
+                    onTagClick={handleAddTagFilter}
+                    isLoading={isLoading}
+                    expandedTaskId={selectedTask?.uuid || null}
+                    onTaskUpdate={handleTaskUpdate}
+                  />
+                </InlineErrorBoundary>
               </div>
             </div>
           </main>

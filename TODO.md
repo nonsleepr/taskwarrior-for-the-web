@@ -12,7 +12,7 @@ This document tracks planned improvements and features for the project.
   - Keyboard shortcut `n` opens modal in create mode
   - Consolidate duplicate code (project picker, tags, priority, dates, recurrence)
 
-- [ ] **Remove unused components and dependencies**
+- [x] **Remove unused components and dependencies**
   - Remove `ProjectPicker` component (`/web/src/components/ProjectPicker/`) - Sidebar handles project navigation
   - Remove `TagList` component (`/web/src/components/Tags/`) - Sidebar's tag cloud is used instead
   - Remove `cmdk` dependency and unused `command.tsx` component
@@ -27,7 +27,7 @@ This document tracks planned improvements and features for the project.
     - `TaskMetadata`
   - `SettingsModal.tsx` (400 lines) - extract tab content into separate components
 
-- [ ] **Add React error boundaries**
+- [x] **Add React error boundaries**
   - Wrap main components to prevent full app crashes
   - Add fallback UI for error states
 
