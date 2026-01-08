@@ -4,7 +4,7 @@ import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Task } from '../../types/task';
-import { CheckSquare, Settings, Menu } from 'lucide-react';
+import { CheckSquare, Settings, Menu, RefreshCw } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -28,6 +28,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal'>('settings');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSyncConfigured, setIsSyncConfigured] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   // Memoize filter string to avoid recalculating on every render
   const filterString = useMemo(() => {
@@ -160,10 +163,38 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     }
   }, [filterTokens]);
 
+  const handleSync = useCallback(async () => {
+    setIsSyncing(true);
+    setSyncError(null);
+    try {
+      await taskService.sync();
+      await refreshTasks();
+      window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+    } catch (e: any) {
+      console.error('[TaskDashboard] Sync failed:', e);
+      // ExitStatus errors are normal for taskwarrior commands
+      if (e.name !== 'ExitStatus') {
+        setSyncError(`Sync failed: ${e.message || 'Unknown error'}`);
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [refreshTasks]);
+
+  const checkSyncConfiguration = useCallback(async () => {
+    try {
+      const configured = await taskService.isSyncConfigured();
+      setIsSyncConfigured(configured);
+    } catch (e) {
+      console.error('[TaskDashboard] Failed to check sync configuration:', e);
+    }
+  }, []);
+
   useEffect(() => {
     // Initial load
     taskService.waitForInitialization().then(() => {
       refreshTasks();
+      checkSyncConfiguration();
     });
 
     // Set up an interval to refresh tasks occasionally or listen for events
@@ -247,7 +278,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedTask, tasks, refreshTasks]);
+  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration]);
 
   return (
     <TooltipProvider>
@@ -293,6 +324,28 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
               </Label>
             </div>
             
+            {isSyncConfigured && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleSync}
+                    disabled={isSyncing}
+                    className="h-8 w-8 md:h-10 md:w-10"
+                  >
+                    <RefreshCw 
+                      size={18} 
+                      className={`md:w-5 md:h-5 ${isSyncing ? 'animate-spin' : ''}`} 
+                    />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className={tuiTooltip}>
+                  <p>{isSyncing ? 'Syncing...' : 'Sync tasks with server'}</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -327,6 +380,12 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           {/* Main Content */}
           <main className="flex-1 overflow-y-auto p-4 md:p-8 w-full">
             <div className="max-w-4xl mx-auto pb-20 md:pb-8">
+              {syncError && (
+                <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive">
+                  {syncError}
+                </div>
+              )}
+              
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6 gap-2 sm:gap-4">
                 <div className="flex-1 w-full sm:w-auto">
                   <SearchBar
@@ -368,6 +427,8 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           onSave={() => {
             // refreshTasks is called via the event listener in useEffect
             window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+            // Re-check sync configuration after saving settings
+            checkSyncConfiguration();
           }}
           onTerminalInit={onTerminalInit}
           initialTab={settingsInitialTab}

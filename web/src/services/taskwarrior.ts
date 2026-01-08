@@ -319,6 +319,38 @@ class TaskService {
       await this.executeWithTerminalOutput(cmd);
     });
   }
+
+  /**
+   * Check if sync is configured by looking for sync.server.url or sync.server.origin
+   */
+  public async isSyncConfigured(): Promise<boolean> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      try {
+        // Read config directly without calling getConfig() to avoid nested enqueue
+        if (window.Module.FS.analyzePath(TASKRC_PATH).exists) {
+          const config = window.Module.FS.readFile(TASKRC_PATH, { encoding: 'utf8' }) as string;
+          // Check for sync.server.url or sync.server.origin (deprecated)
+          return /sync\.server\.(url|origin)\s*=\s*\S+/.test(config);
+        }
+        return false;
+      } catch (e) {
+        console.warn('Could not check sync configuration', e);
+        return false;
+      }
+    });
+  }
+
+  /**
+   * Sync tasks with remote server
+   */
+  public async sync(): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = 'task sync';
+      await this.executeWithTerminalOutput(cmd);
+    });
+  }
 }
 
 export const taskService = TaskService.getInstance();
