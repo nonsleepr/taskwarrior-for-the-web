@@ -89,20 +89,20 @@ export const TaskList: React.FC<TaskListProps> = ({
     return (
       <ul className="divide-y divide-border">
         {[1, 2, 3, 4, 5].map((i) => (
-          <li key={i} className="flex items-stretch p-4">
-            <div className="flex items-start gap-3 flex-1">
+          <li key={i} className="flex items-stretch p-2">
+            <div className="flex items-start gap-1.5 flex-1">
               <Skeleton className={`${tuiSkeleton} w-5 h-5 mt-0.5`} />
               <div className="w-3">
                 <Skeleton className={`${tuiSkeleton} w-full h-16`} />
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-1">
                 <Skeleton className={`${tuiSkeleton} h-5 w-3/4`} />
-                <div className="flex gap-2">
+                <div className="flex gap-1">
                   <Skeleton className={`${tuiSkeleton} h-4 w-20`} />
                   <Skeleton className={`${tuiSkeleton} h-4 w-16`} />
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-1">
                 <Skeleton className={`${tuiSkeleton} h-6 w-16`} />
                 <Skeleton className={`${tuiSkeleton} h-6 w-12`} />
               </div>
@@ -137,8 +137,8 @@ export const TaskList: React.FC<TaskListProps> = ({
           onDrop={(e) => handleDrop(e, task)}
         >
           <div className="flex items-stretch">
-            <div className="pl-4 py-4 pr-3 flex items-start">
-                <input
+            <div className="pl-2 py-2 pr-1.5 flex flex-col items-center gap-1 w-[64px]">
+              <input
                 type="checkbox"
                 checked={task.status === 'completed' || task.status === 'deleted'}
                 onChange={(e) => {
@@ -146,17 +146,27 @@ export const TaskList: React.FC<TaskListProps> = ({
                   onToggleStatus(task);
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-5 h-5 mt-0.5 text-accent focus:ring-accent border-border cursor-pointer bg-card"
+                className="w-5 h-5 text-accent focus:ring-accent border-border cursor-pointer bg-card"
               />
+              {task.urgency !== undefined && (
+                <span
+                  className="px-1 py-0.5 text-[10px] leading-tight font-bold border border-border text-white w-[70%] text-center"
+                  style={{ background: getUrgencyColor(task.urgency) }}
+                  title={`Urgency Score: ${task.urgency.toFixed(2)}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {task.urgency.toFixed(1)}
+                </span>
+              )}
             </div>
             
             <PriorityPicker
               priority={task.priority}
               onChange={(priority) => onPriorityChange(task, priority)}
-              className="self-stretch w-3 my-1"
+              className="self-stretch w-3 my-0.5 mr-1.5"
             />
 
-            <div className="flex-1 flex gap-3 py-4 pl-3 pr-4 min-w-0">
+            <div className="flex-1 flex gap-1.5 py-2 pl-1.5 pr-2 min-w-0">
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                 <p className={clsx(
@@ -167,7 +177,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                 </p>
               </div>
               
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-secondary">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-secondary">
                 {task.project && (
                   <span
                     className="font-medium text-secondary bg-surface px-1.5 py-0.5 border border-border group/project relative hover:bg-highlight cursor-pointer"
@@ -215,34 +225,25 @@ export const TaskList: React.FC<TaskListProps> = ({
               </div>
             </div>
             
-              <div className="flex items-center gap-3 pl-4">
-                {task.due && (() => {
-                  const { colorClass, icon, label } = getDueDateStatus(task.due);
-                  return (
+              {task.due && (() => {
+                const { colorClass, icon, label } = getDueDateStatus(task.due);
+                return (
+                  <div className="flex items-center py-2 pr-2">
                     <span className={clsx(
-                      "px-2 py-1 text-xs font-medium border border-border flex items-center gap-1",
+                      "px-1.5 py-0.5 text-xs font-medium border border-border flex items-center gap-0.5",
                       colorClass
                     )} title={`Due: ${formatTaskDate(task.due)}`}>
                       <span>{icon}</span>
                       <span>{label}</span>
                     </span>
-                  );
-                })()}
-                {task.urgency !== undefined && (
-                  <span
-                    className="px-3 py-1 text-xs font-bold border-2 border-border text-white"
-                    style={{ background: getUrgencyColor(task.urgency) }}
-                    title={`Urgency Score: ${task.urgency.toFixed(2)}`}
-                  >
-                    {task.urgency.toFixed(1)}
-                  </span>
-                )}
-              </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
           {expandedTaskId === task.uuid && (
-            <div className="px-4 pb-4">
+            <div className="px-2 pb-2">
               <TaskDetailInline
                 task={task}
                 tasks={tasks}
