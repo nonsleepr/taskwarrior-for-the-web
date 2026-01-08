@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Task } from '../../types/task';
-import { Trash2, Plus, Check, X, Calendar as CalendarIcon } from 'lucide-react';
+import { Trash2, Plus, Check, X, Calendar as CalendarIcon, Repeat } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
 import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
@@ -27,6 +27,18 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { tuiAlertDialog, tuiAlertDialogTitle, tuiAlertDialogDescription, tuiCalendar, tuiPopover } from '@/lib/tui';
 
+// Common recurrence patterns for Taskwarrior
+const RECURRENCE_PATTERNS = [
+  { value: '', label: 'No recurrence' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'biweekly', label: 'Every 2 weeks' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'weekdays', label: 'Weekdays' },
+] as const;
+
 interface TaskDetailInlineProps {
   task: Task;
   tasks: Task[];
@@ -44,6 +56,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
   const [newTag, setNewTag] = useState('');
   const [newProject, setNewProject] = useState('');
   const [showCustomProjectInput, setShowCustomProjectInput] = useState(false);
+  const [editedRecur, setEditedRecur] = useState(task.recur || '');
+  const [showCustomRecurInput, setShowCustomRecurInput] = useState(false);
   
   // Alert dialog state
   const [deleteAnnotationDialog, setDeleteAnnotationDialog] = useState<{ isOpen: boolean; text?: string }>({ isOpen: false });
@@ -149,6 +163,12 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
       const currentUntil = formatDateForInput(task.until);
       if (editedUntil !== currentUntil) {
         await taskService.setUntilDate(task.uuid, editedUntil || undefined);
+      }
+      
+      // Save recurrence if changed (only for non-parent recurring tasks)
+      const currentRecur = task.recur || '';
+      if (editedRecur !== currentRecur && !task.parent) {
+        await taskService.setRecurrence(task.uuid, editedRecur || undefined);
       }
       
       onUpdate();
@@ -289,6 +309,34 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
       console.error('Failed to remove project:', error);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleRecurSelectChange = (value: string) => {
+    if (value === '__custom__') {
+      setShowCustomRecurInput(true);
+      setEditedRecur('');
+    } else {
+      setEditedRecur(value);
+      setShowCustomRecurInput(false);
+    }
+  };
+
+  const handleSaveRecurrence = async () => {
+    // For recurring tasks, warn that a due date is required
+    if (editedRecur && !task.due && !editedDue) {
+      console.warn('[TaskDetailInline] Recurrence requires a due date');
+    }
+    
+    setIsSubmitting(true);
+    try {
+      await taskService.setRecurrence(task.uuid, editedRecur || undefined);
+      onUpdate();
+    } catch (error) {
+      console.error('Failed to set recurrence:', error);
+    } finally {
+      setIsSubmitting(false);
+      setShowCustomRecurInput(false);
     }
   };
 
@@ -556,14 +604,87 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               </div>
             )}
 
-            {task.recur && (
-              <div>
-                <span className="text-secondary block mb-1">Recurrence</span>
-                <span className="font-medium text-accent">
-                  {task.recur}
+            {/* Recurrence - Editable for non-child tasks */}
+            <div className="col-span-2">
+              <span className="text-secondary block mb-1 flex items-center gap-1">
+                <Repeat size={12} />
+                Recurrence
+              </span>
+              {task.parent ? (
+                // Child of a recurring task - show read-only
+                <span className="font-medium text-accent text-xs">
+                  {task.recur || '-'} (inherited from parent)
                 </span>
-              </div>
-            )}
+              ) : !showCustomRecurInput ? (
+                <Select 
+                  value={editedRecur || '__none__'} 
+                  onValueChange={(v) => handleRecurSelectChange(v === '__none__' ? '' : v)} 
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger className="w-full h-7 text-xs">
+                    <SelectValue placeholder="No recurrence" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RECURRENCE_PATTERNS.map((pattern) => (
+                      <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
+                        {pattern.label}
+                      </SelectItem>
+                    ))}
+                    <div className="border-t border-border my-1" />
+                    <SelectItem value="__custom__">
+                      <span className="flex items-center gap-2">
+                        <Plus size={12} />
+                        Custom...
+                      </span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="flex gap-1">
+                  <Input
+                    type="text"
+                    value={editedRecur}
+                    onChange={(e) => setEditedRecur(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveRecurrence();
+                      if (e.key === 'Escape') {
+                        setShowCustomRecurInput(false);
+                        setEditedRecur(task.recur || '');
+                      }
+                    }}
+                    placeholder="e.g., 2weeks, 3months"
+                    disabled={isSubmitting}
+                    className="flex-1 h-7 text-xs"
+                    autoFocus
+                  />
+                  <Button
+                    onClick={handleSaveRecurrence}
+                    disabled={isSubmitting}
+                    size="sm"
+                    className="h-7 px-2"
+                  >
+                    <Check size={12} />
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setShowCustomRecurInput(false);
+                      setEditedRecur(task.recur || '');
+                    }}
+                    disabled={isSubmitting}
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2"
+                  >
+                    <X size={12} />
+                  </Button>
+                </div>
+              )}
+              {editedRecur && !task.due && !editedDue && (
+                <p className="text-xs text-sol-yellow mt-1">
+                  Note: Recurring tasks require a due date
+                </p>
+              )}
+            </div>
 
             {task.parent && (
               <div className="col-span-2">

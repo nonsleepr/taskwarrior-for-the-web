@@ -301,6 +301,20 @@ class TaskService {
     });
   }
 
+  /**
+   * Set recurrence pattern for a task
+   * Note: Recurring tasks require a due date to be set
+   * @param uuid Task UUID
+   * @param recur Recurrence pattern (e.g., 'daily', 'weekly', 'monthly', '2weeks')
+   */
+  public async setRecurrence(uuid: string, recur: string | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify recur:${recur || ''}`;
+      await this.executeWithTerminalOutput(cmd);
+    });
+  }
+
   public async startTask(uuid: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();

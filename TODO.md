@@ -59,16 +59,16 @@ This document tracks planned improvements and features for the project.
 
 ### Recurrence Editor
 
-- [ ] **Add recurrence fields to TaskDetailInline**
+- [x] **Add recurrence fields to TaskDetailInline**
   - Dropdown for common patterns: daily, weekly, monthly, yearly
   - Custom input for complex recurrence (e.g., "every 2 weeks")
   - Display current recurrence value (read-only for existing recurring tasks)
 
-- [ ] **Add recurrence methods to TaskService**
+- [x] **Add recurrence methods to TaskService**
   - `setRecurrence(uuid, recur)` - set recurrence pattern
   - Handle recurring task constraints (can't modify parent directly)
 
-- [ ] **Support recurrence in QuickAddTask**
+- [x] **Support recurrence in QuickAddTask**
   - Optional recurrence selector in new task form
 
 ### Dependency Editing
@@ -129,3 +129,12 @@ This document tracks planned improvements and features for the project.
 - [ ] Taskwarrior context support
 - [ ] Bulk operations (multi-select)
 - [ ] Keyboard shortcut customization
+
+## Performance & Debugging
+
+- [ ] **Investigate memory leaks**
+  - Profile browser memory usage over time
+  - Check for WASM memory accumulation
+  - Investigate xterm.js terminal memory usage
+  - Look for React component cleanup issues (useEffect cleanup)
+  - Consider adding memory profiling tools/instrumentation

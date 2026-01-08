@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { format } from 'date-fns';
-import { CalendarIcon, Plus, X } from 'lucide-react';
+import { CalendarIcon, Plus, X, Repeat } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,18 @@ import {
 
 import { taskService } from '../../services/taskwarrior';
 import { Task } from '../../types/task';
+
+// Common recurrence patterns for Taskwarrior
+const RECURRENCE_PATTERNS = [
+  { value: '', label: 'No recurrence' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'biweekly', label: 'Every 2 weeks' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'weekdays', label: 'Weekdays' },
+] as const;
 
 interface QuickAddTaskProps {
   isOpen: boolean;
@@ -36,6 +48,7 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
   const [tagsInput, setTagsInput] = useState('');
   const [priority, setPriority] = useState<'H' | 'M' | 'L' | ''>('');
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
+  const [recurrence, setRecurrence] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -78,6 +91,7 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
       setTagsInput('');
       setPriority('');
       setDueDate(undefined);
+      setRecurrence('');
       setError(null);
     }
   }, [isOpen]);
@@ -121,6 +135,7 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
         tags: tags.length > 0 ? tags : undefined,
         priority: priority || undefined,
         due: dueDate ? format(dueDate, 'yyyy-MM-dd') : undefined,
+        recur: recurrence || undefined,
       });
       
       onTaskCreated();
@@ -131,7 +146,7 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [description, project, tagsInput, priority, dueDate, onTaskCreated, onClose]);
+  }, [description, project, tagsInput, priority, dueDate, recurrence, onTaskCreated, onClose]);
 
   // Handle Enter key in description field
   const handleDescriptionKeyDown = (e: React.KeyboardEvent) => {
@@ -322,6 +337,35 @@ export const QuickAddTask: React.FC<QuickAddTaskProps> = ({
                   )}
                 </PopoverContent>
               </Popover>
+            </div>
+            
+            {/* Recurrence */}
+            <div className="space-y-2">
+              <Label className="text-xs uppercase tracking-wide text-secondary flex items-center gap-1">
+                <Repeat size={12} />
+                Recurrence
+              </Label>
+              <Select 
+                value={recurrence || '__none__'} 
+                onValueChange={(v) => setRecurrence(v === '__none__' ? '' : v)} 
+                disabled={isSubmitting}
+              >
+                <SelectTrigger className="font-mono">
+                  <SelectValue placeholder="No recurrence" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RECURRENCE_PATTERNS.map((pattern) => (
+                    <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
+                      {pattern.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {recurrence && !dueDate && (
+                <p className="text-xs text-sol-yellow">
+                  Note: Recurring tasks require a due date
+                </p>
+              )}
             </div>
             
             {/* Actions */}
