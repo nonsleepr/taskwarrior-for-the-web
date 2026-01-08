@@ -78,9 +78,23 @@ class TaskService {
     });
   }
 
+  /**
+   * Add standard rc overrides to disable colors and confirmations
+   */
+  private addRcOverrides(cmd: string): string {
+    // Only add overrides to 'task' commands
+    if (!cmd.trim().startsWith('task')) {
+      return cmd;
+    }
+    
+    // Add rc.color=off and rc.confirmation=off after 'task'
+    return cmd.replace(/^task\s+/, 'task rc.color=off rc.confirmation=off ');
+  }
+
   private async executeWithTerminalOutput(cmd: string): Promise<void> {
-    this.printToTerminal(`${cmd}\r\n`);
-    await window.Module.executeCommand(cmd);
+    const cmdWithOverrides = this.addRcOverrides(cmd);
+    this.printToTerminal(`${cmdWithOverrides}\r\n`);
+    await window.Module.executeCommand(cmdWithOverrides);
     this.printToTerminal(SHELL_PROMPT_CRLF);
     await this.syncFilesystem();
   }
@@ -133,9 +147,10 @@ class TaskService {
           return [];
         }
 
-        // We use executeCommandForOutput directly here to avoid double queuing if we called this.executeCommand
+        // Build command with rc overrides
         const cmd = filter ? `task ${filter} export` : 'task export';
-        const output = await window.Module.executeCommandForOutput(cmd);
+        const cmdWithOverrides = this.addRcOverrides(cmd);
+        const output = await window.Module.executeCommandForOutput(cmdWithOverrides);
         
         // Find the JSON array in the output
         const firstBracket = output.indexOf('[');
@@ -185,13 +200,10 @@ class TaskService {
         cmd = `task ${uuid} done`;
       } else {
         // To un-complete, we modify the status back to pending
-          cmd = `task ${uuid} modify status:pending`;
-        }
-        
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal(SHELL_PROMPT_CRLF);
-      await this.syncFilesystem();
+        cmd = `task ${uuid} modify status:pending`;
+      }
+      
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -317,7 +329,7 @@ class TaskService {
   public async deleteTask(uuid: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
-      const cmd = `task rc.confirmation=off ${uuid} delete`;
+      const cmd = `task ${uuid} delete`;
       await this.executeWithTerminalOutput(cmd);
     });
   }
@@ -368,7 +380,8 @@ class TaskService {
   public async exportTasks(): Promise<string> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
-      const output = await window.Module.executeCommandForOutput('task export');
+      const cmd = this.addRcOverrides('task export');
+      const output = await window.Module.executeCommandForOutput(cmd);
       
       // Find the JSON array in the output
       const firstBracket = output.indexOf('[');
@@ -382,10 +395,10 @@ class TaskService {
     });
   }
 
-  /**
-   * Import tasks from JSON string
-   */
-  public async importTasks(jsonData: string): Promise<{ imported: number; errors: string[] }> {
+   /**
+    * Import tasks from JSON string
+    */
+   public async importTasks(jsonData: string): Promise<{ imported: number; errors: string[] }> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       
@@ -400,10 +413,11 @@ class TaskService {
         const tempFile = '/tmp/import.json';
         window.Module.FS.writeFile(tempFile, jsonData);
         
-        // Import using taskwarrior
-        const cmd = `task import ${tempFile}`;
+        // Import using taskwarrior and capture output (with rc overrides)
+        const cmd = this.addRcOverrides(`task import ${tempFile}`);
         this.printToTerminal(`${cmd}\r\n`);
-        await window.Module.executeCommand(cmd);
+        const output = await window.Module.executeCommandForOutput(cmd);
+        this.printToTerminal(`${output}\r\n`);
         this.printToTerminal(SHELL_PROMPT_CRLF);
         await this.syncFilesystem();
         
@@ -414,7 +428,52 @@ class TaskService {
           console.warn('Could not clean up temp file:', e);
         }
         
-        return { imported: tasks.length, errors: [] };
+         // Parse import output for success/error messages
+         const errors: string[] = [];
+         const lines = output.split('\n');
+         let importedCount = 0;
+         
+         for (const line of lines) {
+           const trimmed = line.trim();
+           
+           // Skip empty lines
+           if (!trimmed) continue;
+           
+           // Check for error patterns in output (case-insensitive)
+           const lowerLine = trimmed.toLowerCase();
+           const isError = 
+             lowerLine.includes('error') || 
+             lowerLine.includes('invalid') ||
+             lowerLine.includes('failed') ||
+             lowerLine.includes('warning') ||
+             lowerLine.includes('not valid') ||
+             lowerLine.includes('not a valid') ||
+             lowerLine.includes('must have') ||
+             lowerLine.includes('required') ||
+             lowerLine.includes('missing');
+           
+           if (isError) {
+             // Filter out common non-error lines
+             if (!lowerLine.startsWith('importing ') && 
+                 !lowerLine.includes('modified ') &&
+                 !trimmed.match(/^\s*(add|modify|delete)\s+[0-9a-f-]+/)) {
+               errors.push(trimmed);
+             }
+           }
+           
+           // Try to parse the number of imported tasks from output
+           // Taskwarrior outputs lines like " add UUID description"
+           if (trimmed.match(/^\s*add\s+[0-9a-f-]{36}/)) {
+             importedCount++;
+           }
+         }
+         
+         // Log output for debugging
+         console.log('[TaskService] Import output:', output);
+         console.log('[TaskService] Detected errors:', errors);
+         console.log('[TaskService] Imported count:', importedCount);
+         
+         return { imported: importedCount, errors };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.error('[TaskService] Import failed:', error);

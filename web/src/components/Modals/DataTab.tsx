@@ -130,35 +130,52 @@ export const DataTab: React.FC<DataTabProps> = ({ onDataChange }) => {
     }
   };
 
-  const handleImport = async () => {
-    if (!selectedFile) return;
+   const handleImport = async () => {
+     if (!selectedFile) return;
 
-    setIsImporting(true);
-    setImportError(null);
-    setImportSuccess(null);
+     setIsImporting(true);
+     setImportError(null);
+     setImportSuccess(null);
 
-    try {
-      const fileContent = await selectedFile.text();
-      const result = await taskService.importTasks(fileContent);
-      
-      if (result.errors.length > 0) {
-        setImportError(`Import completed with errors: ${result.errors.join(', ')}`);
-      } else {
-        setImportSuccess(`Successfully imported ${result.imported} task${result.imported !== 1 ? 's' : ''}`);
+      try {
+        const fileContent = await selectedFile.text();
+        const result = await taskService.importTasks(fileContent);
+        
+        // Log the result for debugging
+        console.log('[DataTab] Import result:', result);
+        
+        // Handle the import result - show both successes and errors
+        if (result.imported > 0) {
+          setImportSuccess(`Successfully imported ${result.imported} task${result.imported !== 1 ? 's' : ''}`);
+          onDataChange();
+          window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+        }
+        
+        if (result.errors.length > 0) {
+          // Show errors with more detail
+          const errorMessage = result.errors.length === 1 
+            ? `${result.errors[0]}`
+            : `${result.errors.length} error(s) occurred:\n${result.errors.map((e, i) => `${i + 1}. ${e}`).join('\n')}`;
+          setImportError(errorMessage);
+        }
+        
+        if (result.imported === 0 && result.errors.length === 0) {
+          setImportError('No tasks were imported. Please check your JSON file.');
+        }
+        
+        // Clear the file selection
         setSelectedFile(null);
         if (fileInputRef.current) {
           fileInputRef.current.value = '';
         }
-        onDataChange();
-        window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+      } catch (err) {
+        console.error('[DataTab] Import failed:', err);
+        const errorMsg = err instanceof Error ? err.message : 'Failed to import tasks';
+        setImportError(errorMsg);
+      } finally {
+        setIsImporting(false);
       }
-    } catch (err) {
-      console.error('[DataTab] Import failed:', err);
-      setImportError('Failed to import tasks');
-    } finally {
-      setIsImporting(false);
-    }
-  };
+   };
 
   const handleWipeConfirm = async () => {
     setIsWiping(true);
@@ -233,11 +250,13 @@ export const DataTab: React.FC<DataTabProps> = ({ onDataChange }) => {
           </div>
         )}
 
-        {importError && (
-          <div className="p-3 bg-destructive/10 text-destructive text-sm border-2 border-destructive">
-            {importError}
-          </div>
-        )}
+         {importError && (
+           <div className="p-3 bg-destructive/10 text-destructive text-sm border-2 border-destructive space-y-1">
+             {importError.split('\n').map((line, idx) => (
+               <div key={idx}>{line}</div>
+             ))}
+           </div>
+         )}
 
         {/* Drag & Drop Zone */}
         <div

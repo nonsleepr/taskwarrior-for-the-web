@@ -1,0 +1,95 @@
+[
+  {
+    "id": 1,
+    "description": "Task with invalid UUID format",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "not-a-valid-uuid-format-12345",
+    "tags": ["broken"]
+  },
+  {
+    "id": 2,
+    "description": "Task missing required status field",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "uuid": "550e8400-e29b-41d4-a716-446655440015",
+    "tags": ["broken"]
+  },
+  {
+    "id": 3,
+    "description": "Task with invalid date format",
+    "entry": "invalid-date",
+    "modified": "2024-01-08T14:35:00Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-446655440016",
+    "tags": ["broken"]
+  },
+  {
+    "id": 4,
+    "description": "Task with invalid priority",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-446655440017",
+    "priority": "INVALID",
+    "tags": ["broken"]
+  },
+  {
+    "id": 5,
+    "description": "Task with invalid status",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "not-a-valid-status",
+    "uuid": "550e8400-e29b-41d4-a716-446655440018",
+    "tags": ["broken"]
+  },
+  {
+    "id": 6,
+    "description": "Task with circular dependency",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-446655440019",
+    "depends": "550e8400-e29b-41d4-a716-446655440019",
+    "tags": ["broken"]
+  },
+  {
+    "id": 7,
+    "description": "Task with non-existent dependency",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-44665544001a",
+    "depends": "00000000-0000-0000-0000-000000000000",
+    "tags": ["broken"]
+  },
+  {
+    "id": 8,
+    "description": "Task with missing entry timestamp",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-44665544001b",
+    "tags": ["broken"]
+  },
+  {
+    "id": 9,
+    "description": "Task with special characters in tags",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-44665544001c",
+    "tags": ["tag with spaces", "tag@invalid", "tag#special"],
+    "description": "This will have duplicate description keys"
+  },
+  {
+    "id": 10,
+    "description": "Task with duplicate key (this description will be second)",
+    "entry": "20240101T095230Z",
+    "modified": "20240108T143500Z",
+    "status": "pending",
+    "uuid": "550e8400-e29b-41d4-a716-44665544001d",
+    "tags": ["broken"],
+    "description": "Duplicate key overwrites first value"
+  }
+]

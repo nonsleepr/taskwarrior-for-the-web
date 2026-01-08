@@ -69,17 +69,35 @@ int executeCommand(std::string cmd);
 // If returnOutput is false, output goes to stdout/stderr (PTY)
 // If returnOutput is true, output is captured and returned
 std::string executeCommandForOutput(std::string cmd) {
-    // Capture stdout
-    std::stringstream buffer;
-    std::streambuf* old = std::cout.rdbuf(buffer.rdbuf());
+    // Capture both stdout and stderr
+    std::stringstream stdout_buffer;
+    std::stringstream stderr_buffer;
+    std::streambuf* old_stdout = std::cout.rdbuf(stdout_buffer.rdbuf());
+    std::streambuf* old_stderr = std::cerr.rdbuf(stderr_buffer.rdbuf());
     
     // Execute command
     executeCommand(cmd);
     
-    // Restore stdout
-    std::cout.rdbuf(old);
+    // Restore stdout and stderr
+    std::cout.rdbuf(old_stdout);
+    std::cerr.rdbuf(old_stderr);
     
-    return buffer.str();
+    // Combine stderr and stdout (stderr first, as errors are usually more important)
+    std::string result;
+    std::string stderr_str = stderr_buffer.str();
+    std::string stdout_str = stdout_buffer.str();
+    
+    if (!stderr_str.empty()) {
+        result += stderr_str;
+        if (!stdout_str.empty() && stderr_str.back() != '\n') {
+            result += "\n";
+        }
+    }
+    if (!stdout_str.empty()) {
+        result += stdout_str;
+    }
+    
+    return result;
 }
 
 // Execute a single taskwarrior command
