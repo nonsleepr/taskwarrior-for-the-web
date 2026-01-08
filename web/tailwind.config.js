@@ -49,10 +49,11 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
         
-        // Legacy colors for gradual migration
-        surface: 'var(--bg-surface)',
-        highlight: 'var(--bg-highlight)',
-        inverted: 'var(--text-inverted)',
+        // Custom semantic colors for component styling
+        surface: 'var(--color-surface)',
+        'surface-hover': 'var(--color-surface-hover)',
+        highlight: 'var(--color-surface-hover)',
+        inverted: 'var(--color-text-inverted)',
 
         // Solarized Palette (for specific use cases)
         sol: {

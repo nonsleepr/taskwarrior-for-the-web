@@ -3,14 +3,15 @@ import { TaskDashboard } from './components/TaskDashboard/TaskDashboard';
 import { TerminalLoader } from './components/Loader/TerminalLoader';
 import { Terminal as XTerm } from 'xterm';
 import { TaskwarriorModule, taskService } from './services/taskwarrior';
+import { SHELL_PROMPT, HOME_PATH, SIGINT_EXIT_CODE, TASKRC_PATH } from './constants';
 
 // Expose Terminal globally for xterm-pty (unpkg version)
-// @ts-ignore
+// @ts-ignore - XTerm constructor exposed globally for xterm-pty dynamic import
 window.Terminal = XTerm;
 
 // Shell State
 const shellState = {
-  prompt: '\x1b[32m$\x1b[0m ',
+  prompt: SHELL_PROMPT,
   isRunningCommand: false
 };
 
@@ -23,7 +24,7 @@ function App() {
     console.log('[handleTerminalInit] Terminal ready, setting up PTY');
     
     try {
-      // @ts-ignore
+      // @ts-ignore - Dynamic ESM import from unpkg CDN requires unsafe any cast
       const xtermPtyModule = await import('https://unpkg.com/xterm-pty@0.11.1/index.mjs');
       const { openpty } = xtermPtyModule;
       const { master, slave } = openpty();
@@ -81,6 +82,7 @@ function App() {
               if (typeof chunk === 'string') {
                 cmd += chunk;
               } else {
+                // @ts-ignore - PTY read() returns multiple formats (Uint8Array, ArrayBuffer, or array-like) depending on implementation
                 if (!(chunk instanceof Uint8Array) && !(chunk instanceof ArrayBuffer)) {
                   // @ts-ignore
                   chunk = new Uint8Array(chunk as any);
@@ -159,7 +161,7 @@ function App() {
     if (document.querySelector('script[src="/task.js"]')) {
       console.log('[App] task.js already loaded, checking if WASM is ready...');
       const checkLoaded = () => {
-        // @ts-ignore
+        // @ts-ignore - Emscripten Module global may not be fully typed
         if (window.Module && window.Module.FS && window.Module.calledRun) {
           console.log('[App] WASM already initialized!');
           setIsWasmLoaded(true);
@@ -179,7 +181,7 @@ function App() {
     window.Module = {
       pty: existingPty, // Preserve PTY from handleTerminalInit
       ENV: {
-        HOME: '/home/web_user'
+        HOME: HOME_PATH
       },
       
       onAbort: (what: any) => {
@@ -187,22 +189,22 @@ function App() {
       },
       
       preRun: [function() {
-        // @ts-ignore
+        // @ts-ignore - Emscripten Module context typing
         const Module = window.Module;
 
         const originalExit = Module.exit || function() {};
         Module.exit = function(status: number) {
-          if (status === 130) {
-            throw { name: 'ExitStatus', message: 'Program terminated with exit(130)', status: 130 };
+          if (status === SIGINT_EXIT_CODE) {
+            throw { name: 'ExitStatus', message: 'Program terminated with exit(130)', status: SIGINT_EXIT_CODE };
           }
-          // @ts-ignore
+          // @ts-ignore - Dynamic context binding
           originalExit.call(this, status);
         };
       }],
       
       onRuntimeInitialized: function() {
         console.log('[App] onRuntimeInitialized called!');
-        // @ts-ignore
+        // @ts-ignore - Emscripten Module context
         const Module = this as any;
         const FS = Module.FS;
         const IDBFS = FS.filesystems.IDBFS;
@@ -234,8 +236,8 @@ function App() {
         };
 
         try {
-          FS.mkdirTree('/home/web_user');
-          FS.mount(IDBFS, {}, '/home/web_user');
+          FS.mkdirTree(HOME_PATH);
+          FS.mount(IDBFS, {}, HOME_PATH);
           
           FS.syncfs(true, (err: any) => {
             if (err) {
@@ -246,7 +248,7 @@ function App() {
               
               // Initial task load if config exists
               try {
-                FS.stat('/home/web_user/.taskrc');
+                FS.stat(TASKRC_PATH);
                 console.log('[App] .taskrc found, dispatching refresh event');
                 window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
               } catch (e) {

@@ -10,9 +10,6 @@ import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 interface TaskListProps {
   tasks: Task[];
-  currentProject: string;
-  currentTag: string;
-  showCompleted: boolean;
   onTaskClick: (task: Task) => void;
   onToggleStatus: (task: Task) => void;
   onRemoveProject: (task: Task) => void;

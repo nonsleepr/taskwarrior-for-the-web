@@ -26,10 +26,10 @@
     --ring: 198 100% 41%; /* blue */
     --radius: 0rem;
 
-    /* Legacy variables for gradual migration */
-    --bg-surface: #eee8d5;
-    --bg-highlight: #fdf6e3;
-    --text-inverted: #fdf6e3;
+    /* Custom semantic colors for components */
+    --color-surface: #eee8d5;
+    --color-surface-hover: #fdf6e3;
+    --color-text-inverted: #fdf6e3;
   }
 
   .dark {
@@ -54,10 +54,10 @@
     --input: 193 43% 13%; /* base02 */
     --ring: 198 100% 41%; /* blue */
 
-    /* Legacy variables for gradual migration */
-    --bg-surface: #073642;
-    --bg-highlight: #002b36;
-    --text-inverted: #002b36;
+    /* Custom semantic colors for components */
+    --color-surface: #073642;
+    --color-surface-hover: #002b36;
+    --color-text-inverted: #002b36;
   }
 }
 
@@ -84,10 +84,10 @@
     --input: 193 43% 13%; /* base02 */
     --ring: 198 100% 41%; /* blue */
 
-    /* Legacy variables for gradual migration */
-    --bg-surface: #073642;
-    --bg-highlight: #002b36;
-    --text-inverted: #002b36;
+    /* Custom semantic colors for components */
+    --color-surface: #073642;
+    --color-surface-hover: #002b36;
+    --color-text-inverted: #002b36;
   }
 }
 

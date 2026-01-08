@@ -3,6 +3,7 @@ import { Task } from '../../types/task';
 import { Trash2, Plus, Edit2, Check, X, Play, Square, Calendar } from 'lucide-react';
 import { taskService } from '../../services/taskwarrior';
 import { Linkify } from '../../utils/text';
+import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -44,27 +45,6 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     });
     return Array.from(projects).sort();
   }, [tasks]);
-
-  const formatDateForInput = (dateStr?: string): string => {
-    if (!dateStr) return '';
-    try {
-      // TaskWarrior format: 20260107T213000Z
-      const formatted = dateStr.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3');
-      return formatted;
-    } catch (e) {
-      return '';
-    }
-  };
-
-  const formatDateForDisplay = (dateStr?: string): string => {
-    if (!dateStr) return '-';
-    try {
-      const date = new Date(dateStr.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, '$1-$2-$3T$4:$5:$6Z'));
-      return date.toLocaleDateString();
-    } catch (e) {
-      return '-';
-    }
-  };
 
   const handleAddAnnotation = async () => {
     if (!newAnnotation.trim()) return;

@@ -1,11 +1,13 @@
+import { TASKWARRIOR_DATE_REGEX, TASKWARRIOR_DATE_FORMAT_REGEX } from '../constants';
+
 export function formatTaskDate(isoString: string): string {
     if (!isoString) return '-';
     // Taskwarrior ISO strings are like "20230103T152454Z"
     // JS Date constructor handles standard ISO 8601 "2023-01-03T15:24:54Z"
     // We need to format it if it's the compact format
     let dateStr = isoString;
-    if (/^\d{8}T\d{6}Z$/.test(isoString)) {
-        dateStr = isoString.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, '$1-$2-$3T$4:$5:$6Z');
+    if (TASKWARRIOR_DATE_REGEX.test(isoString)) {
+        dateStr = isoString.replace(TASKWARRIOR_DATE_FORMAT_REGEX, '$1-$2-$3T$4:$5:$6Z');
     }
     
     try {
@@ -19,11 +21,31 @@ export function formatTaskDate(isoString: string): string {
 export function parseTaskDate(isoString: string): Date | null {
     if (!isoString) return null;
     let dateStr = isoString;
-    if (/^\d{8}T\d{6}Z$/.test(isoString)) {
-        dateStr = isoString.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, '$1-$2-$3T$4:$5:$6Z');
+    if (TASKWARRIOR_DATE_REGEX.test(isoString)) {
+        dateStr = isoString.replace(TASKWARRIOR_DATE_FORMAT_REGEX, '$1-$2-$3T$4:$5:$6Z');
     }
     const date = new Date(dateStr);
     return isNaN(date.getTime()) ? null : date;
+}
+
+export function formatDateForInput(dateStr?: string): string {
+  if (!dateStr) return '';
+  try {
+    const formatted = dateStr.replace(TASKWARRIOR_DATE_FORMAT_REGEX, '$1-$2-$3');
+    return formatted;
+  } catch (e) {
+    return '';
+  }
+}
+
+export function formatDateForDisplay(dateStr?: string): string {
+  if (!dateStr) return '-';
+  try {
+    const date = new Date(dateStr.replace(TASKWARRIOR_DATE_FORMAT_REGEX, '$1-$2-$3T$4:$5:$6Z'));
+    return date.toLocaleDateString();
+  } catch (e) {
+    return '-';
+  }
 }
 
 export function getUrgencyColor(urgency: number): string {

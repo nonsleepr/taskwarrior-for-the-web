@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TaskList } from '../TaskList/TaskList';
 import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
@@ -26,14 +26,16 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal'>('settings');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const refreshTasks = async () => {
+  // Memoize filter string to avoid recalculating on every render
+  const filterString = useMemo(() => {
+    const parts = [...filterTokens];
+    if (filterInput) parts.push(filterInput);
+    if (!showCompleted) parts.push('status:pending');
+    return parts.join(' ');
+  }, [filterTokens, filterInput, showCompleted]);
+
+  const refreshTasks = useCallback(async () => {
     try {
-      // Build filter string
-      const parts = [...filterTokens];
-      if (filterInput) parts.push(filterInput);
-      if (!showCompleted) parts.push('status:pending');
-      
-      const filterString = parts.join(' ');
       const fetchedTasks = await taskService.getTasks(filterString);
       setTasks(fetchedTasks);
     } catch (error) {
@@ -41,14 +43,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [filterString]);
 
   // Refresh when filters change
   useEffect(() => {
     refreshTasks();
-  }, [filterTokens, filterInput, showCompleted]);
+  }, [refreshTasks]);
 
-  const handleToggleStatus = async (task: Task) => {
+  const handleToggleStatus = useCallback(async (task: Task) => {
     try {
       const newStatus = task.status === 'pending' ? 'completed' : 'pending';
       await taskService.toggleTaskStatus(task.uuid, newStatus);
@@ -57,9 +59,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to toggle task status:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handleRemoveProject = async (task: Task) => {
+  const handleRemoveProject = useCallback(async (task: Task) => {
     try {
       await taskService.removeProject(task.uuid);
       await refreshTasks();
@@ -67,9 +69,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to remove project:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handleRemoveTag = async (task: Task, tag: string) => {
+  const handleRemoveTag = useCallback(async (task: Task, tag: string) => {
     try {
       await taskService.removeTag(task.uuid, tag);
       await refreshTasks();
@@ -77,9 +79,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to remove tag:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handleAssignProject = async (task: Task, project: string) => {
+  const handleAssignProject = useCallback(async (task: Task, project: string) => {
     try {
       await taskService.assignProject(task.uuid, project);
       await refreshTasks();
@@ -87,9 +89,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to assign project:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handleAssignTag = async (task: Task, tag: string) => {
+  const handleAssignTag = useCallback(async (task: Task, tag: string) => {
     try {
       await taskService.assignTag(task.uuid, tag);
       await refreshTasks();
@@ -97,9 +99,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to assign tag:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handlePriorityChange = async (task: Task, priority: string | undefined) => {
+  const handlePriorityChange = useCallback(async (task: Task, priority: string | undefined) => {
     try {
       await taskService.setPriority(task.uuid, priority);
       await refreshTasks();
@@ -107,23 +109,17 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } catch (error) {
       console.error('Failed to set priority:', error);
     }
-  };
+  }, [refreshTasks]);
 
-  const handleTaskClick = (task: Task) => {
+  const handleTaskClick = useCallback((task: Task) => {
     if (selectedTask?.uuid === task.uuid) {
       setSelectedTask(null);
     } else {
       setSelectedTask(task);
     }
-  };
+  }, [selectedTask]);
 
-  const handleTaskUpdate = async () => {
-    // Build filter string
-    const parts = [...filterTokens];
-    if (filterInput) parts.push(filterInput);
-    if (!showCompleted) parts.push('status:pending');
-    
-    const filterString = parts.join(' ');
+  const handleTaskUpdate = useCallback(async () => {
     const fetchedTasks = await taskService.getTasks(filterString);
     setTasks(fetchedTasks);
     window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
@@ -135,9 +131,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         setSelectedTask(updated);
       }
     }
-  };
+  }, [filterString, selectedTask]);
 
-  const handleAddProjectFilter = (project: string) => {
+  const handleAddProjectFilter = useCallback((project: string) => {
     if (project) {
       const token = `project:${project}`;
       setFilterTokens(prev => {
@@ -147,9 +143,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     } else {
       setFilterTokens(prev => prev.filter(t => !t.startsWith('project:')));
     }
-  };
+  }, []);
 
-  const handleAddTagFilter = (tag: string) => {
+  const handleAddTagFilter = useCallback((tag: string) => {
     if (tag) {
       const token = `+${tag}`;
       if (!filterTokens.includes(token)) {
@@ -159,7 +155,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       setFilterTokens([]);
       setFilterInput('');
     }
-  };
+  }, [filterTokens]);
 
   useEffect(() => {
     // Initial load
@@ -248,7 +244,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedTask, tasks, showCompleted]);
+  }, [selectedTask, tasks, refreshTasks]);
 
   return (
     <div className="flex flex-col h-screen bg-background text-primary">
@@ -330,9 +326,6 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           <div className="bg-card border-2 border-border overflow-hidden">
               <TaskList
                 tasks={tasks}
-                currentProject=""
-                currentTag=""
-                showCompleted={showCompleted}
                 onTaskClick={handleTaskClick}
                 onToggleStatus={handleToggleStatus}
                 onRemoveProject={handleRemoveProject}

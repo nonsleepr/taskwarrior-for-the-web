@@ -1,4 +1,5 @@
 import { Task } from '../types/task';
+import { TASKRC_PATH, SHELL_PROMPT_CRLF } from '../constants';
 
 // Define the Module interface based on Emscripten's output
 export interface TaskwarriorModule {
@@ -66,6 +67,22 @@ class TaskService {
     }
   }
 
+  private async syncFilesystem(): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      window.Module.FS.syncfs(false, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+
+  private async executeWithTerminalOutput(cmd: string): Promise<void> {
+    this.printToTerminal(`${cmd}\r\n`);
+    await window.Module.executeCommand(cmd);
+    this.printToTerminal(SHELL_PROMPT_CRLF);
+    await this.syncFilesystem();
+  }
+
   public async waitForInitialization(): Promise<void> {
     if (this.isInitialized) return;
 
@@ -108,7 +125,7 @@ class TaskService {
         
         // Check if .taskrc exists before running export
         try {
-          const { exists } = window.Module.FS.analyzePath('/home/web_user/.taskrc');
+          const { exists } = window.Module.FS.analyzePath(TASKRC_PATH);
           if (!exists) return [];
         } catch (e) {
           return [];
@@ -138,14 +155,8 @@ class TaskService {
   public async saveConfig(content: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
-      window.Module.FS.writeFile('/home/web_user/.taskrc', content);
-      
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      window.Module.FS.writeFile(TASKRC_PATH, content);
+      await this.syncFilesystem();
     });
   }
 
@@ -153,8 +164,8 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       try {
-        if (window.Module.FS.analyzePath('/home/web_user/.taskrc').exists) {
-          return window.Module.FS.readFile('/home/web_user/.taskrc', { encoding: 'utf8' }) as string;
+        if (window.Module.FS.analyzePath(TASKRC_PATH).exists) {
+          return window.Module.FS.readFile(TASKRC_PATH, { encoding: 'utf8' }) as string;
         }
       } catch (e) {
         console.warn('Could not read .taskrc', e);
@@ -175,17 +186,10 @@ class TaskService {
           cmd = `task ${uuid} modify status:pending`;
         }
         
-        this.printToTerminal(`${cmd}\r\n`);
-        await window.Module.executeCommand(cmd);
-        this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-        
-        // Sync filesystem
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      this.printToTerminal(`${cmd}\r\n`);
+      await window.Module.executeCommand(cmd);
+      this.printToTerminal(SHELL_PROMPT_CRLF);
+      await this.syncFilesystem();
     });
   }
 
@@ -196,16 +200,7 @@ class TaskService {
       // Escape quotes in text for shell command
       const safeText = text.replace(/'/g, "'\\''");
       const cmd = `task ${uuid} annotate '${safeText}'`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -216,16 +211,7 @@ class TaskService {
       // Escape quotes in text for shell command
       const safeText = text.replace(/'/g, "'\\''");
       const cmd = `task ${uuid} denotate '${safeText}'`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -233,15 +219,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify project:`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -249,15 +227,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify -${tag}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -265,15 +235,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify project:${project}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -281,15 +243,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify +${tag}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -297,15 +251,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify priority:${priority || ''}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -313,15 +259,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify due:${dueDate || ''}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -329,15 +267,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify scheduled:${scheduled || ''}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -345,15 +275,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify wait:${wait || ''}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -361,15 +283,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} start`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -377,15 +291,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} stop`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -394,15 +300,7 @@ class TaskService {
       await this.waitForInitialization();
       const safeDesc = description.replace(/'/g, "'\\''");
       const cmd = `task ${uuid} modify '${safeDesc}'`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -410,15 +308,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} delete`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 
@@ -426,15 +316,7 @@ class TaskService {
     return this.enqueue(async () => {
       await this.waitForInitialization();
       const cmd = `task ${uuid} modify depends:${dependsOnUuid}`;
-      this.printToTerminal(`${cmd}\r\n`);
-      await window.Module.executeCommand(cmd);
-      this.printToTerminal('\r\n\x1b[32m$\x1b[0m ');
-      await new Promise<void>((resolve, reject) => {
-        window.Module.FS.syncfs(false, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await this.executeWithTerminalOutput(cmd);
     });
   }
 }
