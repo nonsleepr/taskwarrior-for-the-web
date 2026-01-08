@@ -38,6 +38,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
 
@@ -60,10 +61,33 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     }
   }, [filterString]);
 
+  // Check if undo is available
+  const checkUndoAvailability = useCallback(async () => {
+    try {
+      const undoAvailable = await taskService.canUndo();
+      setCanUndo(undoAvailable);
+    } catch (error) {
+      console.error('Failed to check undo availability:', error);
+      setCanUndo(false);
+    }
+  }, []);
+
   // Refresh when filters change
   useEffect(() => {
     refreshTasks();
   }, [refreshTasks]);
+
+  // Check undo availability on mount and after taskwarrior-refresh events
+  useEffect(() => {
+    checkUndoAvailability();
+    
+    const handleRefresh = () => {
+      checkUndoAvailability();
+    };
+    
+    window.addEventListener('taskwarrior-refresh', handleRefresh);
+    return () => window.removeEventListener('taskwarrior-refresh', handleRefresh);
+  }, [checkUndoAvailability]);
 
   const handleToggleStatus = useCallback(async (task: Task) => {
     try {
@@ -261,7 +285,9 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       // Ctrl/Cmd + Z: Undo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
         e.preventDefault();
-        handleUndo();
+        if (canUndo) {
+          handleUndo();
+        }
       }
 
       // N: Open new task modal
@@ -291,7 +317,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo]);
+  }, [tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo, canUndo]);
 
   return (
     <TooltipProvider>
@@ -363,7 +389,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                   variant="ghost"
                   size="icon"
                   onClick={handleUndo}
-                  disabled={isUndoing}
+                  disabled={isUndoing || !canUndo}
                   className="h-8 w-8 md:h-10 md:w-10"
                 >
                   <Undo2 
@@ -374,7 +400,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
               </TooltipTrigger>
               <TooltipContent className={tuiTooltip}>
                 <p className="flex items-center gap-2">
-                  {isUndoing ? 'Undoing...' : 'Undo'} <Kbd className={tuiKbd}>Ctrl+Z</Kbd>
+                  {isUndoing ? 'Undoing...' : canUndo ? 'Undo' : 'Nothing to undo'} <Kbd className={tuiKbd}>Ctrl+Z</Kbd>
                 </p>
               </TooltipContent>
             </Tooltip>

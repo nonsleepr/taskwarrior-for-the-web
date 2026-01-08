@@ -475,6 +475,36 @@ class TaskService {
   }
 
   /**
+   * Check if undo is available
+   * @returns true if there are operations that can be undone
+   */
+  public async canUndo(): Promise<boolean> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      
+      try {
+        // Check if undo.data file exists and has content
+        const undoPath = `${TASK_DATA_DIR}/undo.data`;
+        const pathInfo = window.Module.FS.analyzePath(undoPath);
+        
+        if (!pathInfo.exists) {
+          return false;
+        }
+        
+        // Read the file to check if it has any undo transactions
+        const undoData = window.Module.FS.readFile(undoPath, { encoding: 'utf8' }) as string;
+        
+        // undo.data contains transaction records, one per line
+        // If file is empty or only contains whitespace, no undo available
+        return undoData.trim().length > 0;
+      } catch (error) {
+        console.error('[TaskService] Error checking undo availability:', error);
+        return false;
+      }
+    });
+  }
+
+  /**
    * Undo the last taskwarrior operation
    * @returns Object with success flag and message
    */
