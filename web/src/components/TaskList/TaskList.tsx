@@ -137,7 +137,7 @@ export const TaskList: React.FC<TaskListProps> = ({
           onDrop={(e) => handleDrop(e, task)}
         >
           <div className="flex items-stretch">
-            <div className="pl-2 py-2 pr-1.5 flex flex-col items-center gap-1 w-[64px]">
+            <div className="pl-2 py-3 pr-1.5 flex flex-col items-center gap-1 w-[64px]">
               <input
                 type="checkbox"
                 checked={task.status === 'completed' || task.status === 'deleted'}
@@ -173,7 +173,7 @@ export const TaskList: React.FC<TaskListProps> = ({
               className="self-stretch w-3 my-0.5 mr-1.5"
             />
 
-            <div className="flex-1 flex gap-1.5 py-2 pl-1.5 pr-2 min-w-0">
+            <div className="flex-1 flex gap-1.5 py-3 pl-1.5 pr-2 min-w-0">
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                 <p className={clsx(

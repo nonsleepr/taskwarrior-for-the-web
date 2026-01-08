@@ -7,7 +7,7 @@
     "bash": false,
   },
   "mcp": {
-    "chrome-devtools": {
+    "chrome": {
       "type": "local",
       "command": ["npx", "-y", "chrome-devtools-mcp@latest", "--executablePath=/home/nonsleepr/.nix-profile/bin/chromium-browser"]
     },

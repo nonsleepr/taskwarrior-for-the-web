@@ -42,7 +42,10 @@ export function formatDateForDisplay(dateStr?: string): string {
   if (!dateStr) return '-';
   try {
     const date = new Date(dateStr.replace(TASKWARRIOR_DATE_FORMAT_REGEX, '$1-$2-$3T$4:$5:$6Z'));
-    return date.toLocaleDateString();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   } catch (e) {
     return '-';
   }

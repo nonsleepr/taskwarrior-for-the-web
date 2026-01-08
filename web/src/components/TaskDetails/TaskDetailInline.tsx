@@ -40,6 +40,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
   const [editedDue, setEditedDue] = useState(formatDateForInput(task.due));
   const [editedScheduled, setEditedScheduled] = useState(formatDateForInput(task.scheduled));
   const [editedWait, setEditedWait] = useState(formatDateForInput(task.wait));
+  const [editedUntil, setEditedUntil] = useState(formatDateForInput(task.until));
   const [newTag, setNewTag] = useState('');
   const [newProject, setNewProject] = useState('');
   const [showCustomProjectInput, setShowCustomProjectInput] = useState(false);
@@ -57,6 +58,17 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
       }
     });
     return Array.from(projects).sort();
+  }, [tasks]);
+
+  // Extract all unique tags from tasks
+  const availableTags = useMemo(() => {
+    const tags = new Set<string>();
+    tasks.forEach(task => {
+      if (task.tags) {
+        task.tags.forEach(tag => tags.add(tag));
+      }
+    });
+    return Array.from(tags).sort();
   }, [tasks]);
 
   const handleAddAnnotation = async () => {
@@ -133,6 +145,12 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
         await taskService.setWaitDate(task.uuid, editedWait || undefined);
       }
       
+      // Save until date if changed
+      const currentUntil = formatDateForInput(task.until);
+      if (editedUntil !== currentUntil) {
+        await taskService.setUntilDate(task.uuid, editedUntil || undefined);
+      }
+      
       onUpdate();
     } catch (error) {
       console.error('Failed to save changes:', error);
@@ -191,6 +209,17 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     }
   };
 
+  const handleUntilDateSelect = (date: Date | undefined) => {
+    if (date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      setEditedUntil(`${year}-${month}-${day}`);
+    } else {
+      setEditedUntil('');
+    }
+  };
+
   const handleAddTag = async () => {
     if (!newTag.trim()) return;
     
@@ -243,6 +272,9 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
     if (value === '__custom__') {
       setShowCustomProjectInput(true);
       setNewProject('');
+    } else if (value === '__remove__') {
+      // Remove project
+      handleRemoveProject();
     } else {
       handleSetProject(value);
     }
@@ -278,33 +310,32 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               className="w-full"
             />
           </div>
+
           {/* Project Section */}
           <div>
             <span className="text-secondary block text-sm mb-2">Project</span>
             
-            {task.project && (
-              <div className="flex items-center gap-2 mb-3">
-                <span className="px-3 py-1 bg-surface text-accent text-sm border border-border">
-                  {task.project}
-                </span>
-                <Button
-                  onClick={handleRemoveProject}
-                  disabled={isSubmitting}
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 px-2"
-                >
-                  <X size={14} />
-                </Button>
-              </div>
-            )}
-
             {!showCustomProjectInput ? (
-              <Select onValueChange={handleProjectSelectChange} disabled={isSubmitting}>
+              <Select 
+                value={task.project || ''} 
+                onValueChange={handleProjectSelectChange} 
+                disabled={isSubmitting}
+              >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder={task.project ? "Change project..." : "Select a project..."} />
+                  <SelectValue placeholder="Select a project..." />
                 </SelectTrigger>
                 <SelectContent>
+                  {task.project && (
+                    <>
+                      <SelectItem value="__remove__">
+                        <span className="flex items-center gap-2 text-sol-red">
+                          <X size={14} />
+                          Remove project
+                        </span>
+                      </SelectItem>
+                      <div className="border-t border-border my-1" />
+                    </>
+                  )}
                   {availableProjects.map((project) => (
                     <SelectItem key={project} value={project}>
                       {project}
@@ -316,7 +347,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                   <SelectItem value="__custom__">
                     <span className="flex items-center gap-2">
                       <Plus size={14} />
-                      Other (enter custom)...
+                      New...
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -369,7 +400,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
           </div>
 
           {/* Meta Info Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-4 text-sm">
             <div>
               <span className="text-secondary block mb-1">Priority</span>
               <span className="font-medium text-primary">{task.priority || '-'}</span>
@@ -384,6 +415,24 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                 {formatDateForDisplay(task.entry)}
               </span>
             </div>
+
+            {task.modified && (
+              <div>
+                <span className="text-secondary block mb-1">Modified</span>
+                <span className="font-medium text-primary">
+                  {formatDateForDisplay(task.modified)}
+                </span>
+              </div>
+            )}
+
+            {task.end && (
+              <div>
+                <span className="text-secondary block mb-1">Ended</span>
+                <span className="font-medium text-primary">
+                  {formatDateForDisplay(task.end)}
+                </span>
+              </div>
+            )}
             
             {/* Due Date - Always Editable */}
             <div>
@@ -395,8 +444,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                     className="w-full justify-start text-left font-normal text-xs h-7 px-2"
                     disabled={isSubmitting}
                   >
-                    <CalendarIcon className="mr-2 h-3 w-3" />
-                    {editedDue ? editedDue : <span className="text-secondary">Pick a date</span>}
+                    <CalendarIcon className="mr-2 h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{editedDue || '-'}</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className={tuiPopover} align="start">
@@ -421,8 +470,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                     className="w-full justify-start text-left font-normal text-xs h-7 px-2"
                     disabled={isSubmitting}
                   >
-                    <CalendarIcon className="mr-2 h-3 w-3" />
-                    {editedScheduled ? editedScheduled : <span className="text-secondary">Pick a date</span>}
+                    <CalendarIcon className="mr-2 h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{editedScheduled || '-'}</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className={tuiPopover} align="start">
@@ -447,8 +496,8 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                     className="w-full justify-start text-left font-normal text-xs h-7 px-2"
                     disabled={isSubmitting}
                   >
-                    <CalendarIcon className="mr-2 h-3 w-3" />
-                    {editedWait ? editedWait : <span className="text-secondary">Pick a date</span>}
+                    <CalendarIcon className="mr-2 h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{editedWait || '-'}</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className={tuiPopover} align="start">
@@ -456,6 +505,32 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                     mode="single"
                     selected={editedWait ? new Date(editedWait + 'T00:00:00') : undefined}
                     onSelect={handleWaitDateSelect}
+                    disabled={isSubmitting}
+                    className={tuiCalendar}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Until Date - Always Editable */}
+            <div>
+              <span className="text-secondary block mb-1">Until</span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal text-xs h-7 px-2"
+                    disabled={isSubmitting}
+                  >
+                    <CalendarIcon className="mr-2 h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{editedUntil || '-'}</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className={tuiPopover} align="start">
+                  <Calendar
+                    mode="single"
+                    selected={editedUntil ? new Date(editedUntil + 'T00:00:00') : undefined}
+                    onSelect={handleUntilDateSelect}
                     disabled={isSubmitting}
                     className={tuiCalendar}
                   />
@@ -481,9 +556,27 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               </div>
             )}
 
-            <div className="col-span-2">
+            {task.recur && (
+              <div>
+                <span className="text-secondary block mb-1">Recurrence</span>
+                <span className="font-medium text-accent">
+                  {task.recur}
+                </span>
+              </div>
+            )}
+
+            {task.parent && (
+              <div className="col-span-2">
+                <span className="text-secondary block mb-1">Parent Task</span>
+                <span className="font-mono text-xs text-accent break-all">
+                  {task.parent}
+                </span>
+              </div>
+            )}
+
+            <div className="col-span-4">
               <span className="text-secondary block mb-1">UUID</span>
-              <span className="font-mono text-xs text-secondary break-all select-all">
+              <span className="font-mono text-xs text-secondary select-all">
                 {task.uuid}
               </span>
             </div>
@@ -520,7 +613,13 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                 placeholder="Add a tag..."
                 disabled={isSubmitting}
                 className="flex-1"
+                list="available-tags"
               />
+              <datalist id="available-tags">
+                {availableTags.map(tag => (
+                  <option key={tag} value={tag} />
+                ))}
+              </datalist>
               <Button
                 onClick={handleAddTag}
                 disabled={isSubmitting || !newTag.trim()}
@@ -544,7 +643,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
                     <span className="text-secondary text-xs block mb-1">
                       {formatDateForDisplay(ann.entry)}
                     </span>
-                    <div className="pr-8"><Linkify text={ann.description} /></div>
+                    <div className="pr-8 break-words"><Linkify text={ann.description} /></div>
                     
                     <button
                       onClick={() => handleRemoveAnnotation(ann.description)}
@@ -583,11 +682,11 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
           </div>
 
           {/* Save and Delete Buttons */}
-          <div className="flex gap-2 pt-4 border-t border-border">
+          <div className="flex gap-2 pt-4 border-t border-border justify-center">
             <Button
               onClick={handleSaveAll}
               disabled={isSubmitting}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 w-40"
             >
               <Check size={16} />
               Save Changes
@@ -596,7 +695,7 @@ export const TaskDetailInline: React.FC<TaskDetailInlineProps> = ({ task, tasks,
               onClick={handleDeleteTask}
               disabled={isSubmitting}
               variant="destructive"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 w-40"
             >
               <Trash2 size={16} />
               Delete Task

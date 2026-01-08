@@ -279,6 +279,14 @@ class TaskService {
     });
   }
 
+  public async setUntilDate(uuid: string, until: string | undefined): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const cmd = `task ${uuid} modify until:${until || ''}`;
+      await this.executeWithTerminalOutput(cmd);
+    });
+  }
+
   public async startTask(uuid: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();

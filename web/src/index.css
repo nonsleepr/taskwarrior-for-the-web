@@ -139,7 +139,6 @@ button, .button {
   border: 1px solid hsl(var(--border));
   font-family: 'Courier New', 'Courier', 'Lucida Console', 'Monaco', monospace;
   font-weight: bold;
-  text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
