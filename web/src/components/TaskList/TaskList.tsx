@@ -4,7 +4,6 @@ import { X, Link, ArrowUp } from 'lucide-react';
 import clsx from 'clsx';
 import { Linkify } from '../../utils/text';
 import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
-import { TaskDetailInline } from '../TaskDetails/TaskDetailInline';
 import { PriorityPicker } from '../Priority/PriorityPicker';
 import { Skeleton } from '@/components/ui/skeleton';
 import { tuiSkeleton } from '@/lib/tui';
@@ -22,8 +21,6 @@ interface TaskListProps {
   onProjectClick: (project: string) => void;
   onTagClick: (tag: string) => void;
   isLoading: boolean;
-  expandedTaskId: string | null;
-  onTaskUpdate: () => void;
 }
 
 export const TaskList: React.FC<TaskListProps> = ({
@@ -38,8 +35,6 @@ export const TaskList: React.FC<TaskListProps> = ({
   onProjectClick,
   onTagClick,
   isLoading,
-  expandedTaskId,
-  onTaskUpdate
 }) => {
   const [draggedOverTaskId, setDraggedOverTaskId] = React.useState<string | null>(null);
   const [parent] = useAutoAnimate();
@@ -288,16 +283,6 @@ export const TaskList: React.FC<TaskListProps> = ({
               })()}
             </div>
           </div>
-
-          {expandedTaskId === task.uuid && (
-            <div className="px-2 pb-2">
-              <TaskDetailInline
-                task={task}
-                tasks={tasks}
-                onUpdate={onTaskUpdate}
-              />
-            </div>
-          )}
         </li>
       ))}
     </ul>

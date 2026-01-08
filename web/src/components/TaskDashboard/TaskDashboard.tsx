@@ -13,7 +13,7 @@ import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Logo } from '../Logo/Logo';
-import { QuickAddTask } from '../QuickAddTask/QuickAddTask';
+import { TaskModal } from '../TaskModal/TaskModal';
 import { InlineErrorBoundary } from '../ErrorBoundary/ErrorBoundary';
 
 import { Task } from '../../types/task';
@@ -31,7 +31,6 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [filterTokens, setFilterTokens] = useState<string[]>([]);
   const [filterInput, setFilterInput] = useState('');
   const [showCompleted, setShowCompleted] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal' | 'data'>('settings');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -39,7 +38,8 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
-  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
 
   // Memoize filter string to avoid recalculating on every render
   const filterString = useMemo(() => {
@@ -140,26 +140,10 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   }, [refreshTasks]);
 
   const handleTaskClick = useCallback((task: Task) => {
-    if (selectedTask?.uuid === task.uuid) {
-      setSelectedTask(null);
-    } else {
-      setSelectedTask(task);
-    }
-  }, [selectedTask]);
-
-  const handleTaskUpdate = useCallback(async () => {
-    const fetchedTasks = await taskService.getTasks(filterString);
-    setTasks(fetchedTasks);
-    window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-    
-    // Update selected task with fresh data
-    if (selectedTask) {
-      const updated = fetchedTasks.find(t => t.uuid === selectedTask.uuid);
-      if (updated) {
-        setSelectedTask(updated);
-      }
-    }
-  }, [filterString, selectedTask]);
+    // Open modal in edit mode
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  }, []);
 
   const handleAddProjectFilter = useCallback((project: string) => {
     if (project) {
@@ -280,10 +264,11 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         handleUndo();
       }
 
-      // N: Open quick add task
+      // N: Open new task modal
       if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
-        setIsQuickAddOpen(true);
+        setEditingTask(undefined);
+        setIsTaskModalOpen(true);
       }
 
       // C: Toggle show completed
@@ -298,34 +283,6 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         const searchInput = document.querySelector('input[placeholder*="Filter"]') as HTMLInputElement;
         if (searchInput) searchInput.focus();
       }
-
-      // Escape: Clear selection
-      if (e.key === 'Escape') {
-        setSelectedTask(null);
-      }
-
-      // J/K: Navigate tasks (vim-style)
-      if (e.key === 'j' || e.key === 'k') {
-        e.preventDefault();
-        const currentIndex = selectedTask ? tasks.findIndex(t => t.uuid === selectedTask.uuid) : -1;
-        
-        if (e.key === 'j' && currentIndex < tasks.length - 1) {
-          // Next task
-          setSelectedTask(tasks[currentIndex + 1] || tasks[0]);
-        } else if (e.key === 'k' && currentIndex > 0) {
-          // Previous task
-          setSelectedTask(tasks[currentIndex - 1]);
-        } else if (e.key === 'j' && currentIndex === -1 && tasks.length > 0) {
-          // Select first task if none selected
-          setSelectedTask(tasks[0]);
-        }
-      }
-
-      // X: Toggle task status
-      if (e.key === 'x' && selectedTask) {
-        e.preventDefault();
-        handleToggleStatus(selectedTask);
-      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -334,7 +291,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo]);
+  }, [tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo]);
 
   return (
     <TooltipProvider>
@@ -384,7 +341,10 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setIsQuickAddOpen(true)}
+                  onClick={() => {
+                    setEditingTask(undefined);
+                    setIsTaskModalOpen(true);
+                  }}
                   className="h-8 w-8 md:h-10 md:w-10"
                 >
                   <Plus size={18} className="md:w-5 md:h-5" />
@@ -514,8 +474,6 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                     onProjectClick={handleAddProjectFilter}
                     onTagClick={handleAddTagFilter}
                     isLoading={isLoading}
-                    expandedTaskId={selectedTask?.uuid || null}
-                    onTaskUpdate={handleTaskUpdate}
                   />
                 </InlineErrorBoundary>
               </div>
@@ -536,13 +494,17 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           initialTab={settingsInitialTab}
         />
 
-        <QuickAddTask
-          isOpen={isQuickAddOpen}
-          onClose={() => setIsQuickAddOpen(false)}
-          onTaskCreated={() => {
+        <TaskModal
+          isOpen={isTaskModalOpen}
+          onClose={() => {
+            setIsTaskModalOpen(false);
+            setEditingTask(undefined);
+          }}
+          onTaskSaved={() => {
             refreshTasks();
             window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
           }}
+          task={editingTask}
           existingTasks={tasks}
         />
       </div>

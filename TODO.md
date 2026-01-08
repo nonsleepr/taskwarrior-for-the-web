@@ -4,7 +4,7 @@ This document tracks planned improvements and features for the project.
 
 ## Refactoring & Tech Debt
 
-- [ ] **Unify Task Creation and Editing UI**
+- [x] **Unify Task Creation and Editing UI**
   - Convert QuickAddTask modal into a unified TaskModal component
   - Support both "create" and "edit" modes with same UI
   - Replace inline TaskDetailInline editing with modal-based editing
