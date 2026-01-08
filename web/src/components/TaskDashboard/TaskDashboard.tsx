@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 
-import { Settings, Menu, RefreshCw, Undo2 } from 'lucide-react';
+import { Settings, Menu, RefreshCw, Undo2, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,6 +13,7 @@ import { SettingsModal } from '../Modals/SettingsModal';
 import { SearchBar } from '../Search/SearchBar';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Logo } from '../Logo/Logo';
+import { QuickAddTask } from '../QuickAddTask/QuickAddTask';
 
 import { Task } from '../../types/task';
 import { taskService } from '../../services/taskwarrior';
@@ -37,6 +38,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isUndoing, setIsUndoing] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
 
   // Memoize filter string to avoid recalculating on every render
   const filterString = useMemo(() => {
@@ -277,6 +279,12 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         handleUndo();
       }
 
+      // N: Open quick add task
+      if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setIsQuickAddOpen(true);
+      }
+
       // C: Toggle show completed
       if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -369,6 +377,24 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                 <span className="sm:hidden">Done</span>
               </Label>
             </div>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsQuickAddOpen(true)}
+                  className="h-8 w-8 md:h-10 md:w-10"
+                >
+                  <Plus size={18} className="md:w-5 md:h-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className={tuiTooltip}>
+                <p className="flex items-center gap-2">
+                  New Task <Kbd className={tuiKbd}>N</Kbd>
+                </p>
+              </TooltipContent>
+            </Tooltip>
             
             <Tooltip>
               <TooltipTrigger asChild>
@@ -501,6 +527,16 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           }}
           onTerminalInit={onTerminalInit}
           initialTab={settingsInitialTab}
+        />
+
+        <QuickAddTask
+          isOpen={isQuickAddOpen}
+          onClose={() => setIsQuickAddOpen(false)}
+          onTaskCreated={() => {
+            refreshTasks();
+            window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+          }}
+          existingTasks={tasks}
         />
       </div>
     </TooltipProvider>

@@ -334,6 +334,79 @@ class TaskService {
     });
   }
 
+  /**
+   * Create a new task
+   * @param options Task creation options
+   * @returns The UUID of the created task, or null if creation failed
+   */
+  public async createTask(options: {
+    description: string;
+    project?: string;
+    tags?: string[];
+    priority?: 'H' | 'M' | 'L';
+    due?: string;
+    scheduled?: string;
+    recur?: string;
+  }): Promise<string | null> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      
+      // Build the command with proper escaping
+      const parts: string[] = ['task', 'add'];
+      
+      // Add description (required) - escape single quotes
+      const safeDesc = options.description.replace(/'/g, "'\\''");
+      parts.push(`'${safeDesc}'`);
+      
+      // Add optional attributes
+      if (options.project) {
+        parts.push(`project:${options.project}`);
+      }
+      
+      if (options.tags && options.tags.length > 0) {
+        for (const tag of options.tags) {
+          parts.push(`+${tag}`);
+        }
+      }
+      
+      if (options.priority) {
+        parts.push(`priority:${options.priority}`);
+      }
+      
+      if (options.due) {
+        parts.push(`due:${options.due}`);
+      }
+      
+      if (options.scheduled) {
+        parts.push(`scheduled:${options.scheduled}`);
+      }
+      
+      if (options.recur) {
+        parts.push(`recur:${options.recur}`);
+      }
+      
+      const cmd = parts.join(' ');
+      const cmdWithOverrides = this.addRcOverrides(cmd);
+      
+      this.printToTerminal(`${cmdWithOverrides}\r\n`);
+      const output = await window.Module.executeCommandForOutput(cmdWithOverrides);
+      this.printToTerminal(`${output}\r\n`);
+      this.printToTerminal(SHELL_PROMPT_CRLF);
+      await this.syncFilesystem();
+      
+      // Try to extract UUID from output
+      // Taskwarrior outputs something like "Created task 1." or includes UUID
+      const uuidMatch = output.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+      if (uuidMatch) {
+        return uuidMatch[1];
+      }
+      
+      // If no UUID in output, try to get it from the most recent task
+      // This is a fallback - ideally we'd parse it from the output
+      return null;
+    });
+  }
+
   public async addDependency(uuid: string, dependsOnUuid: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
