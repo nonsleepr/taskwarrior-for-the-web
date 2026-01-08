@@ -1,16 +1,21 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { TaskList } from '../TaskList/TaskList';
-import { SettingsModal } from '../Modals/SettingsModal';
-import { SearchBar } from '../Search/SearchBar';
-import { Sidebar } from '../Sidebar/Sidebar';
-import { Task } from '../../types/task';
-import { CheckSquare, Settings, Menu, RefreshCw } from 'lucide-react';
-import { taskService } from '../../services/taskwarrior';
+
+import { Settings, Menu, RefreshCw } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Kbd } from '@/components/ui/kbd';
+
+import { TaskList } from '../TaskList/TaskList';
+import { SettingsModal } from '../Modals/SettingsModal';
+import { SearchBar } from '../Search/SearchBar';
+import { Sidebar } from '../Sidebar/Sidebar';
+import { Logo } from '../Logo/Logo';
+
+import { Task } from '../../types/task';
+import { taskService } from '../../services/taskwarrior';
 import { tuiTooltip, tuiKbd } from '@/lib/tui';
 import { Terminal as XTerm } from 'xterm';
 
@@ -301,11 +306,10 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                 <p>Toggle Sidebar</p>
               </TooltipContent>
             </Tooltip>
-            <h1 className="text-lg md:text-xl font-bold text-accent flex items-center gap-2 uppercase tracking-wide">
-              <CheckSquare className="w-5 h-5 md:w-6 md:h-6" />
-              <span className="hidden sm:inline">Taskwarrior</span>
-              <span className="sm:hidden">Tasks</span>
-            </h1>
+            <div className="text-accent flex items-center">
+              <Logo variant="desktop" className="hidden sm:block h-8 md:h-10 w-auto" />
+              <Logo variant="mobile" className="block sm:hidden h-8 w-auto" />
+            </div>
           </div>
 
           <div className="flex items-center gap-2 md:gap-4">
