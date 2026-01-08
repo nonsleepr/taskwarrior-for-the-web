@@ -1,7 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { Task } from '../../types/task';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronRight } from 'lucide-react';
 import { tuiSheet } from '@/lib/tui';
 import clsx from 'clsx';
 
@@ -73,6 +75,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   showCompleted,
   onTagClick
 }) => {
+  const [projectsOpen, setProjectsOpen] = useState(true);
+  const [tagsOpen, setTagsOpen] = useState(true);
   const projectTree = useMemo(() => {
     const projects = new Set<string>();
     tasks.forEach(task => {
@@ -157,62 +161,74 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const renderSidebarContent = () => (
-    <>
-      <div className="flex border-b border-border bg-card sticky top-0 z-10 px-4 py-3">
-        <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
-      </div>
-
-      <div className="p-4 overflow-y-auto">
-        <div className="space-y-0">
-          <button
-            className={clsx(
-              "w-full text-left px-2 py-0.5 text-sm rounded hover:bg-surface text-primary font-medium transition-colors leading-relaxed",
-              !currentProject && "bg-surface"
-            )}
-            onClick={() => {
-              onSelectProject('');
-              if (window.innerWidth < 768) onClose();
-            }}
-          >
-            All Tasks
-          </button>
-          {renderProjectNode(projectTree)}
-        </div>
-
-        {/* Tag Cloud Section */}
-        {onTagClick && tagCloud.length > 0 && (
-          <div className="mt-6 pt-4 border-t border-border">
-            <h2 className="text-sm font-medium text-secondary uppercase tracking-wider mb-2 px-2">Tags</h2>
-            <div className="flex flex-wrap gap-1">
-              {tagCloud.map(([tag, count]) => (
-                <button
-                  key={tag}
-                  className="px-2 py-0.5 text-xs rounded bg-surface hover:bg-accent hover:text-accent-foreground text-primary transition-colors normal-case"
-                  onClick={() => {
-                    onTagClick(tag);
-                    if (window.innerWidth < 768) onClose();
-                  }}
-                >
-                  {tag} <span className="text-secondary">({count})</span>
-                </button>
-              ))}
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Projects Section */}
+      <Collapsible open={projectsOpen} onOpenChange={setProjectsOpen}>
+        <CollapsibleTrigger className="flex items-center justify-between border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
+          <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
+          <ChevronRight className={clsx("h-4 w-4 text-secondary transition-transform", projectsOpen && "rotate-90")} />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="overflow-y-auto">
+          <div className="p-4">
+            <div className="space-y-0">
+              <button
+                className={clsx(
+                  "w-full text-left px-2 py-0.5 text-sm rounded hover:bg-surface text-primary font-medium transition-colors leading-relaxed",
+                  !currentProject && "bg-surface"
+                )}
+                onClick={() => {
+                  onSelectProject('');
+                  if (window.innerWidth < 768) onClose();
+                }}
+              >
+                All Tasks
+              </button>
+              {renderProjectNode(projectTree)}
             </div>
           </div>
-        )}
-      </div>
-    </>
+        </CollapsibleContent>
+      </Collapsible>
+
+      {/* Tags Section */}
+      {onTagClick && tagCloud.length > 0 && (
+        <Collapsible open={tagsOpen} onOpenChange={setTagsOpen}>
+          <CollapsibleTrigger className="flex items-center justify-between border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
+            <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Tags</h2>
+            <ChevronRight className={clsx("h-4 w-4 text-secondary transition-transform", tagsOpen && "rotate-90")} />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-y-auto">
+            <div className="p-4">
+              <div className="flex flex-wrap gap-1">
+                {tagCloud.map(([tag, count]) => (
+                  <button
+                    key={tag}
+                    className="px-2 py-0.5 text-xs rounded bg-surface hover:bg-accent hover:text-accent-foreground text-primary transition-colors normal-case"
+                    onClick={() => {
+                      onTagClick(tag);
+                      if (window.innerWidth < 768) onClose();
+                    }}
+                  >
+                    {tag} <span className="text-secondary">({count})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </div>
   );
 
   return (
     <>
       {/* Desktop Sidebar - always visible */}
-      <aside className="hidden md:flex w-64 bg-background border-r border-border overflow-y-auto flex-col h-full">
+      <aside className="hidden md:flex w-64 bg-background border-r border-border flex-col h-full">
         {renderSidebarContent()}
       </aside>
 
       {/* Mobile Sidebar - Sheet component */}
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <SheetContent side="left" className={`${tuiSheet} w-64 p-0`}>
+        <SheetContent side="left" className={`${tuiSheet} w-64 p-0 flex flex-col`}>
           {renderSidebarContent()}
         </SheetContent>
       </Sheet>
