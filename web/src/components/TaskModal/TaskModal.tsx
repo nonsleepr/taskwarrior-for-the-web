@@ -1,21 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { 
-  CalendarIcon, Plus, X, Repeat, Link, Unlink, Trash2, Check, 
-  Edit3, ChevronDown, ChevronUp 
-} from 'lucide-react';
+import { Edit3, ChevronDown, ChevronUp, Plus, X, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,23 +13,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+import { BasicFieldsSection } from './BasicFieldsSection';
+import { DatesSection } from './DatesSection';
+import { RecurrenceSection } from './RecurrenceSection';
+import { DependenciesSection } from './DependenciesSection';
+import { AnnotationsSection } from './AnnotationsSection';
+
 import { taskService } from '../../services/taskwarrior';
 import { Task } from '../../types/task';
-import { Linkify } from '../../utils/text';
 import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
-import { tuiAlertDialog, tuiAlertDialogTitle, tuiAlertDialogDescription, tuiCalendar, tuiPopover } from '@/lib/tui';
-
-// Common recurrence patterns for Taskwarrior
-const RECURRENCE_PATTERNS = [
-  { value: '', label: 'No recurrence' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Every 2 weeks' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'yearly', label: 'Yearly' },
-  { value: 'weekdays', label: 'Weekdays' },
-] as const;
+import { tuiAlertDialog, tuiAlertDialogTitle, tuiAlertDialogDescription } from '@/lib/tui';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -222,23 +201,6 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
-
-  // Date helpers
-  const handleDateSelect = (setter: (val: string) => void) => (date: Date | undefined) => {
-    if (date) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      setter(`${year}-${month}-${day}`);
-    } else {
-      setter('');
-    }
-  };
-
-  const parseDateForCalendar = (dateStr: string): Date | undefined => {
-    if (!dateStr) return undefined;
-    return new Date(dateStr + 'T00:00:00');
-  };
 
   // Tag handling
   const handleAddTag = (tag: string) => {
@@ -506,300 +468,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
             )}
             
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-xs uppercase tracking-wide text-secondary">
-                Description *
-              </Label>
-              <Input
-                ref={inputRef}
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                onKeyDown={handleDescriptionKeyDown}
-                placeholder="What needs to be done?"
-                className="font-mono"
-                disabled={isSubmitting}
-                autoComplete="off"
-              />
-            </div>
-            
-            {/* Project and Priority row */}
-            <div className="grid grid-cols-2 gap-4">
-              {/* Project */}
-              <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-secondary">
-                  Project
-                </Label>
-                {!showCustomProjectInput ? (
-                  <Select 
-                    value={project || '__none__'} 
-                    onValueChange={handleProjectSelect} 
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="font-mono">
-                      <SelectValue placeholder="None" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">None</SelectItem>
-                      {project && !existingProjects.includes(project) && (
-                        <SelectItem value={project}>{project}</SelectItem>
-                      )}
-                      {existingProjects.map(p => (
-                        <SelectItem key={p} value={p}>{p}</SelectItem>
-                      ))}
-                      <div className="border-t border-border my-1" />
-                      <SelectItem value="__custom__">
-                        <span className="flex items-center gap-2">
-                          <Plus size={14} />
-                          New project...
-                        </span>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="flex gap-1">
-                    <Input
-                      value={project}
-                      onChange={(e) => setProject(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          setShowCustomProjectInput(false);
-                        }
-                        if (e.key === 'Escape') {
-                          setShowCustomProjectInput(false);
-                          setProject('');
-                        }
-                      }}
-                      placeholder="Project name..."
-                      className="font-mono text-sm flex-1"
-                      disabled={isSubmitting}
-                      autoFocus
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowCustomProjectInput(false)}
-                    >
-                      <Check size={14} />
-                    </Button>
-                  </div>
-                )}
-              </div>
-              
-              {/* Priority */}
-              <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-secondary">
-                  Priority
-                </Label>
-                <Select 
-                  value={priority || '__none__'} 
-                  onValueChange={(v) => setPriority(v === '__none__' ? '' : v as 'H' | 'M' | 'L')} 
-                  disabled={isSubmitting}
-                >
-                  <SelectTrigger className="font-mono">
-                    <SelectValue placeholder="None" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">None</SelectItem>
-                    <SelectItem value="H">High (H)</SelectItem>
-                    <SelectItem value="M">Medium (M)</SelectItem>
-                    <SelectItem value="L">Low (L)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            {/* Tags */}
-            <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wide text-secondary">
-                Tags
-              </Label>
-              
-              {/* Current tags */}
-              {currentTags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {currentTags.map(tag => (
-                    <span 
-                      key={tag} 
-                      className="px-2 py-1 bg-surface text-accent text-sm group/tag relative hover:bg-highlight flex items-center gap-1"
-                    >
-                      +{tag}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveTag(tag)}
-                        className="text-secondary hover:text-sol-red"
-                        disabled={isSubmitting}
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              
-              <div className="flex gap-2">
-                <Input
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ',') {
-                      e.preventDefault();
-                      handleAddTag(tagsInput);
-                    }
-                  }}
-                  placeholder="Add tag (Enter to add)"
-                  className="font-mono flex-1"
-                  disabled={isSubmitting}
-                  list="tag-suggestions"
-                />
-                <datalist id="tag-suggestions">
-                  {existingTags.filter(t => !currentTags.includes(t)).map(tag => (
-                    <option key={tag} value={tag} />
-                  ))}
-                </datalist>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleAddTag(tagsInput)}
-                  disabled={isSubmitting || !tagsInput.trim()}
-                >
-                  <Plus size={14} />
-                </Button>
-              </div>
-              
-              {/* Tag suggestions */}
-              {existingTags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {existingTags.filter(t => !currentTags.includes(t)).slice(0, 8).map(tag => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => handleAddTag(tag)}
-                      className="text-xs px-2 py-0.5 border border-border text-muted-foreground hover:text-foreground hover:border-accent transition-colors"
-                      disabled={isSubmitting}
-                    >
-                      +{tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Basic Fields */}
+            <BasicFieldsSection
+              description={description}
+              setDescription={setDescription}
+              handleDescriptionKeyDown={handleDescriptionKeyDown}
+              inputRef={inputRef}
+              project={project}
+              setProject={setProject}
+              showCustomProjectInput={showCustomProjectInput}
+              setShowCustomProjectInput={setShowCustomProjectInput}
+              existingProjects={existingProjects}
+              handleProjectSelect={handleProjectSelect}
+              priority={priority}
+              setPriority={setPriority}
+              currentTags={currentTags}
+              tagsInput={tagsInput}
+              setTagsInput={setTagsInput}
+              handleAddTag={handleAddTag}
+              handleRemoveTag={handleRemoveTag}
+              existingTags={existingTags}
+              isSubmitting={isSubmitting}
+            />
             
             {/* Due Date and Recurrence row */}
             <div className="grid grid-cols-2 gap-4">
-              {/* Due Date */}
-              <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-secondary">
-                  Due Date
-                </Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full justify-start text-left font-mono"
-                      disabled={isSubmitting}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dueDate || 'No due date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className={tuiPopover} align="start">
-                    <Calendar
-                      mode="single"
-                      selected={parseDateForCalendar(dueDate)}
-                      onSelect={handleDateSelect(setDueDate)}
-                      className={tuiCalendar}
-                    />
-                    {dueDate && (
-                      <div className="p-2 border-t border-border">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDueDate('')}
-                          className="w-full"
-                        >
-                          Clear date
-                        </Button>
-                      </div>
-                    )}
-                  </PopoverContent>
-                </Popover>
-              </div>
+              <DatesSection
+                dueDate={dueDate}
+                setDueDate={setDueDate}
+                isSubmitting={isSubmitting}
+                mode="simple"
+              />
               
-              {/* Recurrence */}
-              <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wide text-secondary flex items-center gap-1">
-                  <Repeat size={12} />
-                  Recurrence
-                </Label>
-                {task?.parent ? (
-                  <span className="text-sm text-accent">{task.recur || '-'} (inherited)</span>
-                ) : !showCustomRecurInput ? (
-                  <Select 
-                    value={recurrence || '__none__'} 
-                    onValueChange={(v) => handleRecurSelect(v === '__none__' ? '' : v)} 
-                    disabled={isSubmitting}
-                  >
-                    <SelectTrigger className="font-mono">
-                      <SelectValue placeholder="No recurrence" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {RECURRENCE_PATTERNS.map((pattern) => (
-                        <SelectItem key={pattern.value || '__none__'} value={pattern.value || '__none__'}>
-                          {pattern.label}
-                        </SelectItem>
-                      ))}
-                      <div className="border-t border-border my-1" />
-                      <SelectItem value="__custom__">
-                        <span className="flex items-center gap-2">
-                          <Plus size={12} />
-                          Custom...
-                        </span>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="flex gap-1">
-                    <Input
-                      value={recurrence}
-                      onChange={(e) => setRecurrence(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          setShowCustomRecurInput(false);
-                        }
-                        if (e.key === 'Escape') {
-                          setShowCustomRecurInput(false);
-                          setRecurrence(task?.recur || '');
-                        }
-                      }}
-                      placeholder="e.g., 2weeks"
-                      className="font-mono text-sm flex-1"
-                      disabled={isSubmitting}
-                      autoFocus
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowCustomRecurInput(false)}
-                    >
-                      <Check size={14} />
-                    </Button>
-                  </div>
-                )}
-                {recurrence && !dueDate && (
-                  <p className="text-xs text-sol-yellow">
-                    Recurring tasks require a due date
-                  </p>
-                )}
-              </div>
+              <RecurrenceSection
+                recurrence={recurrence}
+                setRecurrence={setRecurrence}
+                showCustomRecurInput={showCustomRecurInput}
+                setShowCustomRecurInput={setShowCustomRecurInput}
+                handleRecurSelect={handleRecurSelect}
+                dueDate={dueDate}
+                task={task}
+                isSubmitting={isSubmitting}
+              />
             </div>
             
             {/* Advanced Section Toggle */}
@@ -818,261 +528,48 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             {showAdvanced && (
               <div className="space-y-4 pl-2 border-l-2 border-border">
                 {/* Additional dates */}
-                <div className="grid grid-cols-3 gap-4">
-                  {/* Scheduled */}
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wide text-secondary">
-                      Scheduled
-                    </Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full justify-start text-left font-mono text-xs h-8"
-                          disabled={isSubmitting}
-                        >
-                          <CalendarIcon className="mr-1 h-3 w-3" />
-                          {scheduledDate || '-'}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className={tuiPopover} align="start">
-                        <Calendar
-                          mode="single"
-                          selected={parseDateForCalendar(scheduledDate)}
-                          onSelect={handleDateSelect(setScheduledDate)}
-                          className={tuiCalendar}
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  
-                  {/* Wait */}
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wide text-secondary">
-                      Wait Until
-                    </Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full justify-start text-left font-mono text-xs h-8"
-                          disabled={isSubmitting}
-                        >
-                          <CalendarIcon className="mr-1 h-3 w-3" />
-                          {waitDate || '-'}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className={tuiPopover} align="start">
-                        <Calendar
-                          mode="single"
-                          selected={parseDateForCalendar(waitDate)}
-                          onSelect={handleDateSelect(setWaitDate)}
-                          className={tuiCalendar}
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  
-                  {/* Until */}
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wide text-secondary">
-                      Until
-                    </Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full justify-start text-left font-mono text-xs h-8"
-                          disabled={isSubmitting}
-                        >
-                          <CalendarIcon className="mr-1 h-3 w-3" />
-                          {untilDate || '-'}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className={tuiPopover} align="start">
-                        <Calendar
-                          mode="single"
-                          selected={parseDateForCalendar(untilDate)}
-                          onSelect={handleDateSelect(setUntilDate)}
-                          className={tuiCalendar}
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </div>
+                <DatesSection
+                  dueDate={dueDate}
+                  setDueDate={setDueDate}
+                  scheduledDate={scheduledDate}
+                  setScheduledDate={setScheduledDate}
+                  waitDate={waitDate}
+                  setWaitDate={setWaitDate}
+                  untilDate={untilDate}
+                  setUntilDate={setUntilDate}
+                  isSubmitting={isSubmitting}
+                  mode="advanced"
+                />
                 
                 {/* Dependencies (edit mode only) */}
                 {isEditMode && task && (
-                  <div className="space-y-2">
-                    <Label className="text-xs uppercase tracking-wide text-secondary flex items-center gap-1">
-                      <Link size={12} />
-                      Dependencies
-                    </Label>
-                    
-                    {/* Current dependencies */}
-                    {dependencyTasks.length > 0 ? (
-                      <div className="space-y-1">
-                        {dependencyTasks.map(depTask => (
-                          <div 
-                            key={depTask.uuid} 
-                            className="flex items-center justify-between p-2 bg-surface border border-border text-sm group"
-                          >
-                            <div className="flex-1 min-w-0">
-                              <span className="text-primary truncate block">{depTask.description}</span>
-                              <span className="text-xs text-secondary font-mono">{depTask.uuid.slice(0, 8)}</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveDependency(depTask.uuid)}
-                              className="ml-2 text-secondary hover:text-sol-red opacity-0 group-hover:opacity-100 transition-opacity p-1"
-                              disabled={isSubmitting}
-                            >
-                              <Unlink size={14} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-secondary italic">No dependencies</p>
-                    )}
-                    
-                    {/* Add dependency picker */}
-                    {!showDependencyPicker ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowDependencyPicker(true)}
-                        disabled={isSubmitting || availableForDependency.length === 0}
-                        className="text-xs"
-                      >
-                        <Plus size={12} className="mr-1" />
-                        Add Dependency
-                      </Button>
-                    ) : (
-                      <div className="space-y-2 p-2 border border-border bg-card">
-                        <div className="flex gap-2">
-                          <Input
-                            value={dependencySearch}
-                            onChange={(e) => setDependencySearch(e.target.value)}
-                            placeholder="Search tasks..."
-                            className="flex-1 text-xs h-8"
-                            autoFocus
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setShowDependencyPicker(false);
-                              setDependencySearch('');
-                            }}
-                          >
-                            <X size={12} />
-                          </Button>
-                        </div>
-                        <div className="max-h-32 overflow-y-auto space-y-1">
-                          {filteredDependencyTasks.map(t => (
-                            <button
-                              key={t.uuid}
-                              type="button"
-                              onClick={() => handleAddDependency(t.uuid)}
-                              className="w-full text-left p-2 hover:bg-highlight text-xs border border-transparent hover:border-accent"
-                              disabled={isSubmitting}
-                            >
-                              <span className="block truncate">{t.description}</span>
-                              <span className="text-secondary font-mono">{t.uuid.slice(0, 8)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Reverse dependencies */}
-                    {reverseDependencies.length > 0 && (
-                      <div className="mt-2">
-                        <span className="text-xs text-secondary">
-                          Blocked by this task ({reverseDependencies.length}):
-                        </span>
-                        <div className="mt-1 space-y-1">
-                          {reverseDependencies.slice(0, 3).map(t => (
-                            <div key={t.uuid} className="text-xs text-muted-foreground truncate">
-                              {t.description}
-                            </div>
-                          ))}
-                          {reverseDependencies.length > 3 && (
-                            <div className="text-xs text-secondary">
-                              +{reverseDependencies.length - 3} more
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <DependenciesSection
+                    dependencyTasks={dependencyTasks}
+                    reverseDependencies={reverseDependencies}
+                    showDependencyPicker={showDependencyPicker}
+                    setShowDependencyPicker={setShowDependencyPicker}
+                    dependencySearch={dependencySearch}
+                    setDependencySearch={setDependencySearch}
+                    filteredDependencyTasks={filteredDependencyTasks}
+                    availableForDependency={availableForDependency}
+                    handleAddDependency={handleAddDependency}
+                    handleRemoveDependency={handleRemoveDependency}
+                    isSubmitting={isSubmitting}
+                  />
                 )}
               </div>
             )}
             
             {/* Annotations (edit mode only) */}
             {isEditMode && task && (
-              <div className="space-y-2 pt-4 border-t border-border">
-                <Label className="text-xs uppercase tracking-wide text-secondary">
-                  Annotations
-                </Label>
-                
-                {task.annotations && task.annotations.length > 0 ? (
-                  <ul className="space-y-2">
-                    {task.annotations.map((ann, idx) => (
-                      <li key={idx} className="text-sm bg-surface border border-border p-2 relative group">
-                        <span className="text-secondary text-xs block mb-1">
-                          {formatDateForDisplay(ann.entry)}
-                        </span>
-                        <div className="pr-6 break-words text-xs">
-                          <Linkify text={ann.description} />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteAnnotationDialog({ isOpen: true, text: ann.description })}
-                          className="absolute top-2 right-2 text-secondary hover:text-sol-red opacity-0 group-hover:opacity-100 transition-opacity"
-                          disabled={isSubmitting}
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-secondary italic">No annotations</p>
-                )}
-                
-                <div className="flex gap-2">
-                  <Input
-                    value={newAnnotation}
-                    onChange={(e) => setNewAnnotation(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddAnnotation();
-                      }
-                    }}
-                    placeholder="Add annotation..."
-                    className="flex-1 text-sm"
-                    disabled={isSubmitting}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddAnnotation}
-                    disabled={isSubmitting || !newAnnotation.trim()}
-                  >
-                    <Plus size={14} />
-                  </Button>
-                </div>
-              </div>
+              <AnnotationsSection
+                task={task}
+                newAnnotation={newAnnotation}
+                setNewAnnotation={setNewAnnotation}
+                handleAddAnnotation={handleAddAnnotation}
+                setDeleteAnnotationDialog={setDeleteAnnotationDialog}
+                isSubmitting={isSubmitting}
+              />
             )}
             
             {/* Metadata (edit mode only) */}
