@@ -347,29 +347,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
               <div 
                 ref={terminalRef}
-                className={`flex-1 p-2 overflow-hidden bg-background min-h-0 ${activeTab === 'terminal' ? '' : 'hidden'}`}
+                className={`flex-1 p-4 md:p-6 overflow-hidden bg-background min-h-0 ${activeTab === 'terminal' ? '' : 'hidden'}`}
               />
             </div>
           </Tabs>
           
-          {/* Footer - only show for settings tab */}
-          {activeTab === 'settings' && (
-            <div className="px-4 md:px-6 py-3 md:py-4 bg-card border-t-2 border-border flex gap-2 justify-end flex-shrink-0">
-              <Button
-                onClick={onClose}
-                variant="outline"
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={isLoading}
-              >
-                {isLoading ? 'Saving...' : 'Save & Reload'}
-              </Button>
-            </div>
-          )}
+          {/* Footer - always rendered to maintain consistent height */}
+          <div className={`px-4 md:px-6 py-3 md:py-4 bg-card border-t-2 border-border flex gap-2 justify-end flex-shrink-0 ${activeTab === 'settings' ? '' : 'invisible'}`}>
+            <Button
+              onClick={onClose}
+              variant="outline"
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={isLoading}
+            >
+              {isLoading ? 'Saving...' : 'Save & Reload'}
+            </Button>
+          </div>
         </div>
       </div>
     </>
