@@ -307,7 +307,7 @@ class TaskService {
   public async deleteTask(uuid: string): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
-      const cmd = `task ${uuid} delete`;
+      const cmd = `task rc.confirmation=off ${uuid} delete`;
       await this.executeWithTerminalOutput(cmd);
     });
   }
