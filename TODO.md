@@ -57,7 +57,7 @@ This document tracks planned improvements and features for the project.
   - Parse output to determine if undo was successful
   - Handle "No operations to undo" case
 
-- [ ] **Track undo availability**
+- [x] **Track undo availability**
   - Check if undo is available after each operation
   - Update UI state accordingly
 
