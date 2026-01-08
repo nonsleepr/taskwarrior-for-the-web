@@ -164,9 +164,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <div className="flex flex-col h-full overflow-hidden">
       {/* Projects Section */}
       <Collapsible open={projectsOpen} onOpenChange={setProjectsOpen}>
-        <CollapsibleTrigger className="flex items-center justify-between border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
-          <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
+        <CollapsibleTrigger className="flex items-center gap-2 border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
           <ChevronRight className={clsx("h-4 w-4 text-secondary transition-transform", projectsOpen && "rotate-90")} />
+          <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Projects</h2>
         </CollapsibleTrigger>
         <CollapsibleContent className="overflow-y-auto">
           <div className="p-4">
@@ -192,9 +192,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Tags Section */}
       {onTagClick && tagCloud.length > 0 && (
         <Collapsible open={tagsOpen} onOpenChange={setTagsOpen}>
-          <CollapsibleTrigger className="flex items-center justify-between border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
-            <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Tags</h2>
+          <CollapsibleTrigger className="flex items-center gap-2 border-b border-border bg-card px-4 py-3 w-full hover:bg-surface transition-colors">
             <ChevronRight className={clsx("h-4 w-4 text-secondary transition-transform", tagsOpen && "rotate-90")} />
+            <h2 className="text-sm font-medium text-secondary uppercase tracking-wider">Tags</h2>
           </CollapsibleTrigger>
           <CollapsibleContent className="overflow-y-auto">
             <div className="p-4">
