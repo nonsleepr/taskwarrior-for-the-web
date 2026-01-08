@@ -276,8 +276,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       
       {/* HUD Panel - always rendered, just positioned off-screen when closed */}
       <div 
-        className={`fixed inset-0 z-[1000] flex items-center justify-center ${isOpen ? 'animate-in fade-in duration-300' : ''}`}
-        style={!isOpen ? { top: '-9999px' } : undefined}
+        className={`fixed z-[1000] flex items-center justify-center ${isOpen ? 'inset-0 animate-in fade-in duration-300' : 'pointer-events-none'}`}
+        style={!isOpen ? { top: '-9999px', left: '-9999px' } : undefined}
       >
         <div className="bg-card border-2 border-border w-full max-w-6xl mx-4 my-4 flex flex-col max-h-[85vh] shadow-2xl">
           {/* Header */}
@@ -345,9 +345,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               
               {/* Terminal - always rendered outside TabsContent for PTY initialization */}
               {/* CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
+              {/* Use absolute positioning when hidden to remove from flex flow */}
               <div 
                 ref={terminalRef}
-                className={`flex-1 p-4 md:p-6 overflow-hidden bg-background min-h-0 ${activeTab === 'terminal' ? '' : 'hidden'}`}
+                className={`p-4 md:p-6 overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
               />
             </div>
           </Tabs>
