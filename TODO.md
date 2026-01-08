@@ -35,28 +35,28 @@ This document tracks planned improvements and features for the project.
 
 ### Quick Task Creation UI
 
-- [ ] **Add "New Task" button in header**
+- [x] **Add "New Task" button in header**
   - Position next to existing header controls
   - Opens inline form or modal for task creation
 
-- [ ] **Create QuickAddTask component**
+- [x] **Create QuickAddTask component**
   - Minimal form: description (required), project, tags, priority, due date
   - Support keyboard shortcut (`n` key) to open
   - Auto-focus description field
   - Submit on Enter, close on Escape
 
-- [ ] **Add `createTask()` method to TaskService**
+- [x] **Add `createTask()` method to TaskService**
   - Execute `task add` command with proper escaping
   - Return created task UUID for feedback
 
 ### Undo Support
 
-- [ ] **Add Undo button in header**
+- [x] **Add Undo button in header**
   - Position next to Sync button
   - Use `lucide-react` Undo2 icon
   - Disabled when no operations to undo
 
-- [ ] **Add `undo()` method to TaskService**
+- [x] **Add `undo()` method to TaskService**
   - Execute `task undo` command
   - Parse output to determine if undo was successful
   - Handle "No operations to undo" case
@@ -95,7 +95,7 @@ This document tracks planned improvements and features for the project.
 
 ### Config Syntax Highlighting
 
-- [ ] **Integrate syntax highlighting for .taskrc editor**
+- [x] **Integrate syntax highlighting for .taskrc editor**
   - Evaluate options:
     - `react-simple-code-editor` + `prism-react-renderer` (lightweight)
     - `@monaco-editor/react` (full-featured, heavier)
@@ -103,7 +103,7 @@ This document tracks planned improvements and features for the project.
   - Implement INI/taskrc syntax highlighting rules
   - Maintain current save/reload functionality
 
-- [ ] **Add basic validation indicators**
+- [x] **Add basic validation indicators**
   - Highlight invalid lines
   - Show line numbers
   - Basic autocomplete for common settings (optional)

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Kbd } from '@/components/ui/kbd';
 import { Settings, Terminal as TerminalIcon, Database, X } from 'lucide-react';
@@ -9,6 +8,7 @@ import { Terminal as XTerm } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { tuiTabs, tuiTabsList, tuiTabsTrigger, tuiKbd } from '@/lib/tui';
 import { DataTab } from './DataTab';
+import { ConfigEditor } from '../ConfigEditor/ConfigEditor';
 import 'xterm/css/xterm.css';
 
 interface SettingsModalProps {
@@ -347,12 +347,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 )}
 
-                <Textarea
+                <ConfigEditor
                   value={config}
-                  onChange={(e) => setConfig(e.target.value)}
-                  spellCheck={false}
-                  className="w-full flex-1 !min-h-0 font-mono text-xs sm:text-sm resize-none"
+                  onChange={setConfig}
                   disabled={isLoading}
+                  className="flex-1 !min-h-0"
                 />
               </div>
               
