@@ -97,7 +97,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
   // Parse current dependencies (edit mode)
   const currentDependencies = useMemo(() => {
-    if (!task?.depends) return [];
+    if (!task?.depends || typeof task.depends !== 'string') return [];
     return task.depends.split(',').map(d => d.trim()).filter(d => d);
   }, [task?.depends]);
 
@@ -112,7 +112,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const reverseDependencies = useMemo(() => {
     if (!task) return [];
     return existingTasks.filter(t => {
-      if (!t.depends) return false;
+      if (!t.depends || typeof t.depends !== 'string') return false;
       const deps = t.depends.split(',').map(d => d.trim());
       return deps.includes(task.uuid);
     });

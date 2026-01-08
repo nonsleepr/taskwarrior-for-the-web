@@ -43,7 +43,7 @@ export const TaskList: React.FC<TaskListProps> = ({
   const reverseDependencyMap = React.useMemo(() => {
     const map = new Map<string, number>();
     tasks.forEach(t => {
-      if (t.depends) {
+      if (t.depends && typeof t.depends === 'string') {
         const deps = t.depends.split(',').map(d => d.trim());
         deps.forEach(depUuid => {
           map.set(depUuid, (map.get(depUuid) || 0) + 1);
@@ -55,7 +55,7 @@ export const TaskList: React.FC<TaskListProps> = ({
 
   // Helper to count dependencies for a task
   const getDependencyCount = (task: Task) => {
-    if (!task.depends) return 0;
+    if (!task.depends || typeof task.depends !== 'string') return 0;
     return task.depends.split(',').filter(d => d.trim()).length;
   };
 
