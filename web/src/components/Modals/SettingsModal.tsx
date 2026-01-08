@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { taskService } from '../../services/taskwarrior';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Kbd } from '@/components/ui/kbd';
 import { Settings, Terminal as TerminalIcon, X } from 'lucide-react';
 import { Terminal as XTerm } from 'xterm';
@@ -279,9 +279,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         className={`fixed z-[1000] flex items-center justify-center ${isOpen ? 'inset-0 animate-in fade-in duration-300' : 'pointer-events-none'}`}
         style={!isOpen ? { top: '-9999px', left: '-9999px' } : undefined}
       >
-        <div className="bg-card border-2 border-border w-full max-w-6xl mx-4 my-4 flex flex-col max-h-[85vh] shadow-2xl">
+        <div className="bg-card border-2 border-border w-full max-w-6xl m-4 flex flex-col h-[95vh] shadow-2xl">
           {/* Header */}
-          <div className="px-4 md:px-6 py-3 md:py-4 bg-card flex justify-between items-center border-b-2 border-border flex-shrink-0">
+          <div className="px-4 py-2 bg-card flex justify-between items-center border-b-2 border-border flex-shrink-0">
             <div>
               <h2 className="text-lg md:text-xl font-bold text-accent uppercase tracking-wide">
                 {activeTab === 'settings' ? 'Settings' : 'Terminal'}
@@ -305,9 +305,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <Tabs 
             value={activeTab} 
             onValueChange={(value) => setActiveTab(value as TabType)}
-            className={`${tuiTabs} flex-1 flex flex-col min-h-0 overflow-hidden`}
+            className={`${tuiTabs} flex-1 flex flex-col min-h-0`}
           >
-            <TabsList className={`${tuiTabsList} w-full justify-start gap-2 px-4 md:px-6 border-b-2 border-border rounded-none h-auto bg-muted p-0 flex-shrink-0`}>
+            <TabsList className={`${tuiTabsList} w-full justify-start gap-2 px-4 border-b-2 border-border rounded-none h-auto bg-muted p-0 flex-shrink-0`}>
               <TabsTrigger 
                 value="settings" 
                 className={`${tuiTabsTrigger} gap-2`}
@@ -325,9 +325,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </TabsTrigger>
             </TabsList>
             
-            {/* Content */}
-            <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
-              <TabsContent value="settings" className="flex-1 p-4 md:p-6 m-0 data-[state=inactive]:hidden flex flex-col min-h-0">
+            {/* Content - unified structure for both tabs */}
+            <div className="flex-1 min-h-0 relative">
+              {/* Settings content - same structure as terminal */}
+              <div 
+                className={`h-full overflow-hidden bg-background p-4 flex flex-col ${activeTab === 'settings' ? '' : 'invisible pointer-events-none absolute inset-0'}`}
+              >
                 {error && (
                   <div className="mb-4 p-3 bg-destructive/10 text-destructive text-xs sm:text-sm border-2 border-destructive flex-shrink-0">
                     {error}
@@ -338,37 +341,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={config}
                   onChange={(e) => setConfig(e.target.value)}
                   spellCheck={false}
-                  className="w-full flex-1 min-h-0 font-mono text-xs sm:text-sm resize-none"
+                  className="w-full flex-1 !min-h-0 font-mono text-xs sm:text-sm resize-none"
                   disabled={isLoading}
                 />
-              </TabsContent>
+              </div>
               
-              {/* Terminal - always rendered outside TabsContent for PTY initialization */}
-              {/* CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
-              {/* Use absolute positioning when hidden to remove from flex flow */}
+              {/* Terminal - CRITICAL: Must be in DOM immediately for WASM/PTY to initialize */}
               <div 
-                ref={terminalRef}
-                className={`overflow-hidden bg-background ${activeTab === 'terminal' ? 'flex-1 min-h-0 p-4 md:p-6' : 'absolute top-0 left-0 w-0 h-0 invisible'}`}
-              />
+                className={`h-full overflow-hidden bg-background p-4 flex flex-col ${activeTab === 'terminal' ? '' : 'invisible pointer-events-none absolute inset-0'}`}
+              >
+                <div 
+                  ref={terminalRef}
+                  className="flex-1 border-2 border-border bg-input overflow-hidden"
+                />
+              </div>
             </div>
           </Tabs>
           
-          {/* Footer - always rendered to maintain consistent height */}
-          <div className={`px-4 md:px-6 py-3 md:py-4 bg-card border-t-2 border-border flex gap-2 justify-end flex-shrink-0 ${activeTab === 'settings' ? '' : 'invisible'}`}>
-            <Button
-              onClick={onClose}
-              variant="outline"
-              disabled={isLoading}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Saving...' : 'Save & Reload'}
-            </Button>
-          </div>
+          {/* Footer - only render on settings tab */}
+          {activeTab === 'settings' && (
+            <div className="px-4 py-2 bg-card border-t-2 border-border flex gap-2 justify-end flex-shrink-0">
+              <Button
+                onClick={onClose}
+                variant="outline"
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Saving...' : 'Save & Reload'}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </>
