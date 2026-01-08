@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 
-import { Settings, Menu, RefreshCw } from 'lucide-react';
+import { Settings, Menu, RefreshCw, Undo2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,6 +36,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [isSyncConfigured, setIsSyncConfigured] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
 
   // Memoize filter string to avoid recalculating on every render
   const filterString = useMemo(() => {
@@ -199,6 +200,22 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
     }
   }, [refreshTasks]);
 
+  const handleUndo = useCallback(async () => {
+    setIsUndoing(true);
+    try {
+      const result = await taskService.undo();
+      if (result.success) {
+        await refreshTasks();
+        window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
+      }
+      console.log('[TaskDashboard] Undo result:', result);
+    } catch (e: any) {
+      console.error('[TaskDashboard] Undo failed:', e);
+    } finally {
+      setIsUndoing(false);
+    }
+  }, [refreshTasks]);
+
   const checkSyncConfiguration = useCallback(async () => {
     try {
       const configured = await taskService.isSyncConfigured();
@@ -254,6 +271,12 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         refreshTasks();
       }
 
+      // Ctrl/Cmd + Z: Undo
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      }
+
       // C: Toggle show completed
       if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -302,7 +325,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab]);
+  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo]);
 
   return (
     <TooltipProvider>
@@ -346,6 +369,28 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                 <span className="sm:hidden">Done</span>
               </Label>
             </div>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleUndo}
+                  disabled={isUndoing}
+                  className="h-8 w-8 md:h-10 md:w-10"
+                >
+                  <Undo2 
+                    size={18} 
+                    className={`md:w-5 md:h-5 ${isUndoing ? 'animate-pulse' : ''}`} 
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className={tuiTooltip}>
+                <p className="flex items-center gap-2">
+                  {isUndoing ? 'Undoing...' : 'Undo'} <Kbd className={tuiKbd}>Ctrl+Z</Kbd>
+                </p>
+              </TooltipContent>
+            </Tooltip>
             
             {isSyncConfigured && (
               <Tooltip>

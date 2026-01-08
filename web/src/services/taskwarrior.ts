@@ -375,6 +375,49 @@ class TaskService {
   }
 
   /**
+   * Undo the last taskwarrior operation
+   * @returns Object with success flag and message
+   */
+  public async undo(): Promise<{ success: boolean; message: string }> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      
+      const cmd = this.addRcOverrides('task undo');
+      this.printToTerminal(`${cmd}\r\n`);
+      
+      try {
+        const output = await window.Module.executeCommandForOutput(cmd);
+        this.printToTerminal(`${output}\r\n`);
+        this.printToTerminal(SHELL_PROMPT_CRLF);
+        await this.syncFilesystem();
+        
+        // Parse output to determine success
+        const lowerOutput = output.toLowerCase();
+        if (lowerOutput.includes('no operations to undo') || 
+            lowerOutput.includes('nothing to undo')) {
+          return { success: false, message: 'No operations to undo' };
+        }
+        
+        // Check for successful undo patterns
+        if (lowerOutput.includes('modified task') || 
+            lowerOutput.includes('undo completed') ||
+            lowerOutput.includes('changes reverted')) {
+          return { success: true, message: 'Undo successful' };
+        }
+        
+        // Default to success if no error indicators found
+        return { success: true, message: output.trim() || 'Undo completed' };
+      } catch (error: any) {
+        // ExitStatus errors with code 1 often mean "nothing to undo"
+        if (error.name === 'ExitStatus' && error.status === 1) {
+          return { success: false, message: 'No operations to undo' };
+        }
+        throw error;
+      }
+    });
+  }
+
+  /**
    * Export all tasks as JSON string
    */
   public async exportTasks(): Promise<string> {
