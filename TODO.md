@@ -18,14 +18,10 @@ This document tracks planned improvements and features for the project.
   - Remove `cmdk` dependency and unused `command.tsx` component
   - Audit and remove any orphaned imports
 
-- [ ] **Split large components**
-  - `TaskDetailInline.tsx` (748 lines) - split into smaller sub-components:
-    - `TaskDescriptionEditor`
-    - `TaskDatePickers`
-    - `TaskTagsEditor`
-    - `TaskAnnotations`
-    - `TaskMetadata`
-  - `SettingsModal.tsx` (400 lines) - extract tab content into separate components
+- [x] **Split large components**
+  - ~~`TaskDetailInline.tsx` (748 lines)~~ - Replaced by unified TaskModal
+  - `SettingsModal.tsx` - Split into SettingsTab, TerminalTab, and DataTab components
+  - `TaskModal.tsx` (1200 lines) could be split further in future if needed
 
 - [x] **Add React error boundaries**
   - Wrap main components to prevent full app crashes
