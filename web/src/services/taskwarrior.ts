@@ -1,5 +1,5 @@
 import { Task } from '../types/task';
-import { TASKRC_PATH, SHELL_PROMPT_CRLF } from '../constants';
+import { TASKRC_PATH, SHELL_PROMPT_CRLF, TASK_DATA_DIR } from '../constants';
 
 // Define the Module interface based on Emscripten's output
 export interface TaskwarriorModule {
@@ -16,7 +16,9 @@ export interface TaskwarriorModule {
     filesystems: {
       IDBFS: any;
     };
-    stat: (path: string) => any;
+    stat: (path: string) => { mode: number };
+    readdir: (path: string) => string[];
+    unlink: (path: string) => void;
   };
   pty?: {
     resize: (cols: number, rows: number) => void;
@@ -357,6 +359,116 @@ class TaskService {
       await this.waitForInitialization();
       const cmd = 'task sync';
       await this.executeWithTerminalOutput(cmd);
+    });
+  }
+
+  /**
+   * Export all tasks as JSON string
+   */
+  public async exportTasks(): Promise<string> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      const output = await window.Module.executeCommandForOutput('task export');
+      
+      // Find the JSON array in the output
+      const firstBracket = output.indexOf('[');
+      const lastBracket = output.lastIndexOf(']');
+      
+      if (firstBracket !== -1 && lastBracket !== -1) {
+        return output.substring(firstBracket, lastBracket + 1);
+      }
+      
+      return '[]';
+    });
+  }
+
+  /**
+   * Import tasks from JSON string
+   */
+  public async importTasks(jsonData: string): Promise<{ imported: number; errors: string[] }> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      
+      try {
+        // Validate JSON
+        const tasks = JSON.parse(jsonData);
+        if (!Array.isArray(tasks)) {
+          throw new Error('Invalid JSON: Expected an array of tasks');
+        }
+
+        // Write JSON to temporary file in WASM filesystem
+        const tempFile = '/tmp/import.json';
+        window.Module.FS.writeFile(tempFile, jsonData);
+        
+        // Import using taskwarrior
+        const cmd = `task import ${tempFile}`;
+        this.printToTerminal(`${cmd}\r\n`);
+        await window.Module.executeCommand(cmd);
+        this.printToTerminal(SHELL_PROMPT_CRLF);
+        await this.syncFilesystem();
+        
+        // Clean up temp file
+        try {
+          window.Module.FS.unlink(tempFile);
+        } catch (e) {
+          console.warn('Could not clean up temp file:', e);
+        }
+        
+        return { imported: tasks.length, errors: [] };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('[TaskService] Import failed:', error);
+        return { imported: 0, errors: [message] };
+      }
+    });
+  }
+
+  /**
+   * Wipe all task data from the database
+   */
+  public async wipeDatabase(): Promise<void> {
+    return this.enqueue(async () => {
+      await this.waitForInitialization();
+      
+      try {
+        // Check if task data directory exists
+        const { exists } = window.Module.FS.analyzePath(TASK_DATA_DIR);
+        if (!exists) {
+          console.warn('[TaskService] Task data directory does not exist');
+          return;
+        }
+        
+        // List all files in the task directory
+        const files = window.Module.FS.readdir(TASK_DATA_DIR);
+        
+        // Delete taskchampion.sqlite3* files (the main database files)
+        for (const file of files) {
+          if (file.startsWith('taskchampion.sqlite3')) {
+            const filePath = `${TASK_DATA_DIR}/${file}`;
+            try {
+              const stat = window.Module.FS.stat(filePath);
+              // Check if it's a file (not a directory)
+              // In Emscripten, mode & 0170000 === 0100000 means regular file
+              const isFile = (stat.mode & 0o170000) === 0o100000;
+              if (isFile) {
+                console.log(`[TaskService] Deleting ${filePath}`);
+                window.Module.FS.unlink(filePath);
+              }
+            } catch (e) {
+              console.warn(`Could not delete ${filePath}:`, e);
+            }
+          }
+        }
+        
+        // Sync to persist the changes
+        await this.syncFilesystem();
+        
+        this.printToTerminal('Database wiped successfully\r\n');
+        this.printToTerminal(SHELL_PROMPT_CRLF);
+      } catch (error) {
+        console.error('[TaskService] Wipe database failed:', error);
+        throw error;
+      }
     });
   }
 }

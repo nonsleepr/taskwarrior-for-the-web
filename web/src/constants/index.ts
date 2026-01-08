@@ -9,6 +9,7 @@ export const SHELL_PROMPT_CRLF = '\r\n\x1b[32m$\x1b[0m ';
 // File paths
 export const TASKRC_PATH = '/home/web_user/.taskrc';
 export const HOME_PATH = '/home/web_user';
+export const TASK_DATA_DIR = '/home/web_user/.task';
 
 // Exit codes
 export const SIGINT_EXIT_CODE = 130;

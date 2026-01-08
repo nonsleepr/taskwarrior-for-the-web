@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Kbd } from '@/components/ui/kbd';
-import { Settings, Terminal as TerminalIcon, X } from 'lucide-react';
+import { Settings, Terminal as TerminalIcon, Database, X } from 'lucide-react';
 import { Terminal as XTerm } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { tuiTabs, tuiTabsList, tuiTabsTrigger, tuiKbd } from '@/lib/tui';
+import { DataTab } from './DataTab';
 import 'xterm/css/xterm.css';
 
 interface SettingsModalProps {
@@ -15,10 +16,10 @@ interface SettingsModalProps {
   onClose: () => void;
   onSave: () => void;
   onTerminalInit: (term: XTerm) => void;
-  initialTab?: 'settings' | 'terminal';
+  initialTab?: 'settings' | 'terminal' | 'data';
 }
 
-type TabType = 'settings' | 'terminal';
+type TabType = 'settings' | 'terminal' | 'data';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ 
   isOpen, 
@@ -284,12 +285,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="px-4 py-2 bg-card flex justify-between items-center border-b-2 border-border flex-shrink-0">
             <div>
               <h2 className="text-lg md:text-xl font-bold text-accent uppercase tracking-wide">
-                {activeTab === 'settings' ? 'Settings' : 'Terminal'}
+                {activeTab === 'settings' ? 'Settings' : activeTab === 'terminal' ? 'Terminal' : 'Data Management'}
               </h2>
               <p className="text-xs md:text-sm text-muted-foreground mt-1">
                 {activeTab === 'settings' 
                   ? 'Edit your .taskrc configuration file' 
-                  : 'Taskwarrior Interactive Shell'}
+                  : activeTab === 'terminal'
+                  ? 'Taskwarrior Interactive Shell'
+                  : 'Import, Export, and Manage Your Tasks'}
               </p>
             </div>
             <button 
@@ -323,9 +326,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Terminal
                 <Kbd className={tuiKbd}>Ctrl+K</Kbd>
               </TabsTrigger>
+              <TabsTrigger 
+                value="data" 
+                className={`${tuiTabsTrigger} gap-2`}
+              >
+                <Database size={16} />
+                Data
+              </TabsTrigger>
             </TabsList>
             
-            {/* Content - unified structure for both tabs */}
+            {/* Content - unified structure for all tabs */}
             <div className="flex-1 min-h-0 relative">
               {/* Settings content - same structure as terminal */}
               <div 
@@ -355,6 +365,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className="flex-1 border-2 border-border bg-input overflow-hidden"
                 />
               </div>
+
+              {/* Data Tab */}
+              {activeTab === 'data' && (
+                <div className="h-full overflow-hidden">
+                  <DataTab onDataChange={onSave} />
+                </div>
+              )}
             </div>
           </Tabs>
           

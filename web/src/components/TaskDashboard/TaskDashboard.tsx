@@ -31,7 +31,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [showCompleted, setShowCompleted] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal'>('settings');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'settings' | 'terminal' | 'data'>('settings');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSyncConfigured, setIsSyncConfigured] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -228,11 +228,17 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         return;
       }
 
-      // Ctrl/Cmd + K: Open terminal
+      // Ctrl/Cmd + K: Toggle terminal
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
-        setSettingsInitialTab('terminal');
-        setIsSettingsOpen(true);
+        if (isSettingsOpen && settingsInitialTab === 'terminal') {
+          // If terminal is already open, close the modal
+          setIsSettingsOpen(false);
+        } else {
+          // Otherwise open terminal
+          setSettingsInitialTab('terminal');
+          setIsSettingsOpen(true);
+        }
       }
 
       // Ctrl/Cmd + ,: Open settings
@@ -296,7 +302,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration]);
+  }, [selectedTask, tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab]);
 
   return (
     <TooltipProvider>
