@@ -476,32 +476,14 @@ class TaskService {
 
   /**
    * Check if undo is available
-   * @returns true if there are operations that can be undone
+   * Note: We always return true and let Taskwarrior handle the "nothing to undo" case.
+   * This is simpler and more reliable than trying to detect undo availability,
+   * especially with TaskChampion (SQLite backend) where undo data is internal.
+   * @returns true (undo button always enabled)
    */
   public async canUndo(): Promise<boolean> {
-    return this.enqueue(async () => {
-      await this.waitForInitialization();
-      
-      try {
-        // Check if undo.data file exists and has content
-        const undoPath = `${TASK_DATA_DIR}/undo.data`;
-        const pathInfo = window.Module.FS.analyzePath(undoPath);
-        
-        if (!pathInfo.exists) {
-          return false;
-        }
-        
-        // Read the file to check if it has any undo transactions
-        const undoData = window.Module.FS.readFile(undoPath, { encoding: 'utf8' }) as string;
-        
-        // undo.data contains transaction records, one per line
-        // If file is empty or only contains whitespace, no undo available
-        return undoData.trim().length > 0;
-      } catch (error) {
-        console.error('[TaskService] Error checking undo availability:', error);
-        return false;
-      }
-    });
+    // Always return true - let taskwarrior handle "nothing to undo" gracefully
+    return Promise.resolve(true);
   }
 
   /**
@@ -523,20 +505,34 @@ class TaskService {
         
         // Parse output to determine success
         const lowerOutput = output.toLowerCase();
+        
+        // Check for "nothing to undo" patterns
         if (lowerOutput.includes('no operations to undo') || 
-            lowerOutput.includes('nothing to undo')) {
+            lowerOutput.includes('nothing to undo') ||
+            lowerOutput.includes('no undo transactions') ||
+            lowerOutput.includes('no modifications') ||
+            output.trim() === '') {
           return { success: false, message: 'No operations to undo' };
         }
         
         // Check for successful undo patterns
-        if (lowerOutput.includes('modified task') || 
+        if (lowerOutput.includes('modified') || 
             lowerOutput.includes('undo completed') ||
-            lowerOutput.includes('changes reverted')) {
+            lowerOutput.includes('changes reverted') ||
+            lowerOutput.includes('deleted') ||
+            lowerOutput.includes('added') ||
+            lowerOutput.includes('reverted')) {
           return { success: true, message: 'Undo successful' };
         }
         
-        // Default to success if no error indicators found
-        return { success: true, message: output.trim() || 'Undo completed' };
+        // If output exists but doesn't match patterns, assume success
+        // (Taskwarrior may have a different output format)
+        if (output.trim().length > 0) {
+          return { success: true, message: output.trim() };
+        }
+        
+        // Empty output - assume nothing to undo
+        return { success: false, message: 'No operations to undo' };
       } catch (error: any) {
         // ExitStatus errors with code 1 often mean "nothing to undo"
         if (error.name === 'ExitStatus' && error.status === 1) {
