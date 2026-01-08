@@ -17,20 +17,16 @@ interface SidebarProps {
 interface ProjectNodeProps {
   child: any;
   depth: number;
-  parentPath: boolean[];
-  isLast: boolean;
   isSelected: boolean;
   onSelectProject: (project: string) => void;
   onClose: () => void;
   handleDragStart: (e: React.DragEvent, value: string) => void;
-  renderProjectNode: (node: any, depth: number, parentPath: boolean[]) => React.ReactNode[];
+  renderProjectNode: (node: any, depth: number) => React.ReactNode[];
 }
 
 const ProjectNode: React.FC<ProjectNodeProps> = ({
   child,
   depth,
-  parentPath,
-  isLast,
   isSelected,
   onSelectProject,
   onClose,
@@ -38,30 +34,13 @@ const ProjectNode: React.FC<ProjectNodeProps> = ({
   renderProjectNode
 }) => {
   const hasChildren = child._children && Object.keys(child._children).length > 0;
-  const paddingLeft = 8;
-
-  // Build the tree prefix based on depth and parent structure
-  const buildPrefix = () => {
-    if (depth === 0) return '';
-    
-    const parts: string[] = [];
-    // Add continuation lines for each parent level
-    for (let i = 0; i < depth - 1; i++) {
-      parts.push(parentPath[i] ? '│ ' : '  ');
-    }
-    // Add the branch for this level
-    parts.push(isLast ? '└─' : '├─');
-    return parts.join('');
-  };
-
-  const prefix = buildPrefix();
-  const newParentPath = [...parentPath, !isLast];
+  const paddingLeft = 8 + (depth * 16); // 16px per level
 
   return (
     <div>
       <button
         className={clsx(
-          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors flex items-center gap-1 font-mono leading-relaxed",
+          "w-full text-left py-0.5 text-sm rounded hover:bg-surface text-primary transition-colors flex items-center gap-1 leading-relaxed",
           isSelected && "bg-surface font-medium"
         )}
         style={{ paddingLeft: `${paddingLeft}px` }}
@@ -72,14 +51,13 @@ const ProjectNode: React.FC<ProjectNodeProps> = ({
           if (window.innerWidth < 768) onClose();
         }}
       >
-        <span className="text-secondary select-none">{prefix}</span>
         {hasChildren && <span className="text-secondary select-none">▾</span>}
         <span className="flex-1">{child._name}</span>
       </button>
       
       {hasChildren && (
         <div>
-          {renderProjectNode(child._children, depth + 1, newParentPath)}
+          {renderProjectNode(child._children, depth + 1)}
         </div>
       )}
     </div>
@@ -134,12 +112,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const renderProjectNode = (node: any, depth: number = 0, parentPath: boolean[] = []) => {
+  const renderProjectNode = (node: any, depth: number = 0) => {
     const children = Object.values(node).filter((v: any) => typeof v === 'object' && v._name);
     children.sort((a: any, b: any) => a._name.localeCompare(b._name));
 
-    return children.map((child: any, index: number) => {
-      const isLast = index === children.length - 1;
+    return children.map((child: any) => {
       const isSelected = Boolean(currentProject === child._fullPath || (currentProject && currentProject.startsWith(child._fullPath + '.')));
 
       return (
@@ -147,8 +124,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           key={child._fullPath}
           child={child}
           depth={depth}
-          parentPath={parentPath}
-          isLast={isLast}
           isSelected={isSelected}
           onSelectProject={onSelectProject}
           onClose={onClose}
