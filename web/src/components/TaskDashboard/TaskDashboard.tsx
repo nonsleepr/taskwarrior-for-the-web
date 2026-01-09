@@ -305,7 +305,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       window.removeEventListener('taskwarrior-refresh', handleRefresh);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [tasks, refreshTasks, handleToggleStatus, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo]);
+  }, [refreshTasks, checkSyncConfiguration, isSettingsOpen, settingsInitialTab, handleUndo, isUndoing]);
 
   return (
     <TooltipProvider>
@@ -345,8 +345,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                 htmlFor="show-completed"
                 className="text-xs md:text-sm text-secondary cursor-pointer select-none uppercase tracking-wide"
               >
-                <span className="hidden sm:inline">Show Completed</span>
-                <span className="sm:hidden">Done</span>
+                Show Completed
               </Label>
             </div>
             
