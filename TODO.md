@@ -112,21 +112,23 @@ This document tracks planned improvements and features for the project.
 
 ### Critical Issues
 
-- [ ] **Fix missing type declarations for react-simple-code-editor**
-  - Add @types/react-simple-code-editor or create custom type declarations
-  - Fix TypeScript compilation error in ConfigEditor.tsx
+- [x] **Fix missing type declarations for react-simple-code-editor**
+  - Added custom TypeScript declarations in web/src/types/react-simple-code-editor.d.ts
+  - Fixed compilation error in ConfigEditor.tsx
 
 ### Refactoring
 
-- [ ] **Refactor event-driven communication pattern**
-  - Replace CustomEvent('taskwarrior-refresh') with Context-based state management
-  - Add type safety to refresh mechanism
-  - Make data flow more traceable
+- [x] **Centralize constants**
+  - Created comprehensive constants file with TASK_STATUS, KEYBOARD_SHORTCUTS, KEYS, TIMING, UI_SIZES, FILTER_PREFIXES
+  - Replaced magic strings and numbers throughout codebase
+  - Added explanatory comments for all timing constants
+  - Made codebase more maintainable and type-safe
 
-- [ ] **Unify error handling**
-  - Create handleTaskError utility function
-  - Standardize ExitStatus error handling
+- [x] **Unify error handling**
+  - Created handleTaskError utility function in web/src/utils/errors.ts
+  - Standardized ExitStatus error handling
   - Consistent error message display patterns
+  - Added comprehensive error types and logging utilities
 
 - [ ] **Extract custom hooks for shared logic**
   - Create useTaskSorting hook (from TaskList.tsx)
@@ -138,17 +140,20 @@ This document tracks planned improvements and features for the project.
   - Split into CreateTaskForm and EditTaskForm components
   - Reduce from 684 lines to smaller focused components
 
-- [ ] **Centralize constants**
-  - Create TASK_STATUS constants object
-  - Create KEYBOARD_SHORTCUTS constants object
-  - Move magic strings to named constants
-  - Add explanatory comments for magic numbers
-
 - [ ] **Refactor TaskService date methods**
   - Create generic setDateField method
   - Remove duplicate code in setDueDate, setScheduledDate, setWaitDate, setUntilDate
 
 ### UI/UX Improvements
+
+- [x] **Fix due date styling to use theme colors**
+  - Replaced Tailwind color classes with CSS custom properties
+  - Colors now adapt to Solarized theme properly
+  - Used destructive, sol-orange, and accent colors
+
+- [x] **Increase touch target sizes**
+  - Increased X button sizes from 8px to 16px (UI_SIZES.MIN_TOUCH_TARGET)
+  - Better mobile accessibility
 
 - [ ] **Unify loading states**
   - Create consistent loading component
@@ -162,13 +167,8 @@ This document tracks planned improvements and features for the project.
 
 - [ ] **Improve mobile responsiveness**
   - Consistent breakpoint usage across components
-  - Increase touch target sizes (X buttons from 8px to at least 16px)
   - Fix tooltip truncation on mobile
   - Improve sidebar drag behavior on mobile
-
-- [ ] **Fix due date styling to use theme colors**
-  - Replace Tailwind color classes (bg-red-50, text-red-600) with CSS custom properties
-  - Ensure colors adapt to Solarized theme properly
 
 - [ ] **Improve error message display**
   - Unified error/notification system

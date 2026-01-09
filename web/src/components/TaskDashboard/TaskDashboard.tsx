@@ -21,6 +21,7 @@ import { taskService } from '../../services/taskwarrior';
 import { tuiTooltip, tuiKbd } from '@/lib/tui';
 import { Terminal as XTerm } from 'xterm';
 import { TASK_STATUS, KEYS, TIMING, FILTER_PREFIXES } from '../../constants';
+import { handleTaskError } from '../../utils/errors';
 
 interface TaskDashboardProps {
   onTerminalInit: (term: XTerm) => void;
@@ -178,11 +179,10 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       await taskService.sync();
       await refreshTasks();
       window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
-    } catch (e: any) {
-      console.error('[TaskDashboard] Sync failed:', e);
-      // ExitStatus errors are normal for taskwarrior commands
-      if (e.name !== 'ExitStatus') {
-        setSyncError(`Sync failed: ${e.message || 'Unknown error'}`);
+    } catch (error) {
+      const errorMsg = handleTaskError(error, 'Sync failed');
+      if (errorMsg) {
+        setSyncError(errorMsg);
       }
     } finally {
       setIsSyncing(false);
@@ -204,10 +204,12 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         setTimeout(() => setUndoError(null), TIMING.ERROR_DISMISS_TIMEOUT);
       }
       console.log('[TaskDashboard] Undo result:', result);
-    } catch (e: any) {
-      console.error('[TaskDashboard] Undo failed:', e);
-      setUndoError('Undo operation failed');
-      setTimeout(() => setUndoError(null), TIMING.ERROR_DISMISS_TIMEOUT);
+    } catch (error) {
+      const errorMsg = handleTaskError(error, 'Undo operation failed');
+      if (errorMsg) {
+        setUndoError(errorMsg);
+        setTimeout(() => setUndoError(null), TIMING.ERROR_DISMISS_TIMEOUT);
+      }
     } finally {
       setIsUndoing(false);
     }
