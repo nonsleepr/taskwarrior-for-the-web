@@ -1,6 +1,18 @@
-# Taskwarrior for the Web - Optimized Build Structure
+# Taskwarrior for the Web
 
-This is a refactored version of taskwarrior-wasm with **layered derivations** for faster incremental builds.
+Run [Taskwarrior](https://taskwarrior.org/) entirely in your browser with zero server dependencies. This project compiles Taskwarrior to WebAssembly and provides a modern React UI with a terminal/TUI aesthetic.
+
+**Features:**
+- ✅ Full Taskwarrior functionality in-browser
+- ✅ Data persists locally in IndexedDB
+- ✅ Terminal interface with xterm.js
+- ✅ Modern task management UI with Solarized theme
+- ✅ Keyboard shortcuts (vim-style navigation)
+- ✅ No server required - 100% client-side
+
+## Build Architecture
+
+This project uses **layered Nix derivations** for efficient incremental builds, separating dependencies, source patching, WASM compilation, and web bundling into independent cached layers.
 
 ## Quick Start
 
@@ -243,16 +255,6 @@ taskwarrior-for-the-web/
     └── vite.config.ts
 ```
 
-## Comparison to Original
-
-| Original `taskwarrior-wasm` | This Refactor |
-|-----------------------------|---------------|
-| Single derivation | 4 layered derivations |
-| Rebuilds everything | Only rebuilds changed layers |
-| No incremental builds | Nix-native caching per layer |
-| 20min for any change | 2-20min depending on layer |
-| Manual dev-worktree | Automatic layer isolation |
-
 ## Testing in Chrome
 
 ### Quick Start Testing
@@ -397,16 +399,22 @@ chrome-devtools_get_network_request     # Get request details
 
 ## Future Optimizations
 
-1. **Layer 3 split**: Separate Rust compilation from C++ compilation
-2. **Cargo vendor**: Pre-fetch Rust crates as separate derivation
-3. **Emscripten cache**: Mount persistent EM_CACHE between builds
-4. **Binary cache**: Share pre-built layers across machines
+- **Layer 3 split**: Separate Rust compilation from C++ compilation
+- **Cargo vendor**: Pre-fetch Rust crates as separate derivation
+- **Emscripten cache**: Mount persistent EM_CACHE between builds
+- **Binary cache**: Share pre-built layers across machines
 
-## Migration from Original
+## License
 
-To migrate from `taskwarrior-wasm`:
+MIT License - see [LICENSE](LICENSE) file for details.
 
-1. This project uses the same patches and build process
-2. All source files are identical
-3. Only the Nix derivation structure changed
-4. You can `cp -r` your web customizations to `web/`
+## Contributing
+
+Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## Resources
+
+- [Taskwarrior Documentation](https://taskwarrior.org/docs/)
+- [xterm.js Documentation](https://xtermjs.org/)
+- [shadcn/ui Components](https://ui.shadcn.com/)
+- [Tailwind CSS](https://tailwindcss.com/docs)
