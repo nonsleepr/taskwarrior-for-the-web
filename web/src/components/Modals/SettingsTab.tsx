@@ -15,15 +15,34 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onClose 
 }) => {
   const [config, setConfig] = useState('');
-  const [isLoading, setIsLoading] = useState(true); // Start as loading
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [isWasmReady, setIsWasmReady] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  // Listen for WASM initialization
+  useEffect(() => {
+    const checkWasmReady = () => {
+      setIsWasmReady(true);
+    };
+    
+    window.addEventListener('taskwarrior-refresh', checkWasmReady);
+    
+    // Check if already ready
+    if (window.Module && window.Module.FS && window.Module.calledRun) {
+      setIsWasmReady(true);
+    }
+    
+    return () => {
+      window.removeEventListener('taskwarrior-refresh', checkWasmReady);
+    };
+  }, []);
 
   useEffect(() => {
-    if (isActive && !hasLoadedOnce) {
+    if (isActive && isWasmReady && !hasLoaded) {
       loadConfig();
     }
-  }, [isActive, hasLoadedOnce]);
+  }, [isActive, isWasmReady, hasLoaded]);
 
   const loadConfig = async () => {
     setIsLoading(true);
@@ -31,9 +50,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     try {
       const content = await taskService.getConfig();
       setConfig(content);
-      setHasLoadedOnce(true);
+      setHasLoaded(true);
     } catch (err) {
-      console.error('Failed to load config:', err);
+      console.error('[SettingsTab] Failed to load config:', err);
       setError('Failed to load configuration');
     } finally {
       setIsLoading(false);
