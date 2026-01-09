@@ -10,6 +10,7 @@ import { Kbd } from '@/components/ui/kbd';
 
 import { TaskList } from '../TaskList/TaskList';
 import { SettingsModal } from '../Modals/SettingsModal';
+import { ShortcutsModal } from '../Modals/ShortcutsModal';
 import { SearchBar } from '../Search/SearchBar';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Logo } from '../Logo/Logo';
@@ -43,6 +44,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const [undoError, setUndoError] = useState<string | null>(null);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
+  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
 
   // Memoize filter string to avoid recalculating on every render
   const filterString = useMemo(() => {
@@ -297,6 +299,12 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
         const searchInput = document.querySelector('input[placeholder*="Filter"]') as HTMLInputElement;
         if (searchInput) searchInput.focus();
       }
+
+      // ?: Show keyboard shortcuts
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        setIsShortcutsModalOpen(true);
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -525,6 +533,11 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
           }}
           task={editingTask}
           existingTasks={tasks}
+        />
+
+        <ShortcutsModal
+          isOpen={isShortcutsModalOpen}
+          onClose={() => setIsShortcutsModalOpen(false)}
         />
       </div>
     </TooltipProvider>
