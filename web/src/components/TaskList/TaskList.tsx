@@ -1,10 +1,11 @@
 import React from 'react';
 
-import { X, Link, ArrowUp } from 'lucide-react';
+import { X, Link, ArrowUp, Plus, FileText } from 'lucide-react';
 import clsx from 'clsx';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 
 import { Task } from '../../types/task';
 import { Linkify } from '../../utils/text';
@@ -26,6 +27,7 @@ interface TaskListProps {
   onProjectClick: (project: string) => void;
   onTagClick: (tag: string) => void;
   isLoading: boolean;
+  onCreateTask?: () => void; // Optional callback to open create task modal
 }
 
 export const TaskList: React.FC<TaskListProps> = ({
@@ -40,6 +42,7 @@ export const TaskList: React.FC<TaskListProps> = ({
   onProjectClick,
   onTagClick,
   isLoading,
+  onCreateTask,
 }) => {
   const [draggedOverTaskId, setDraggedOverTaskId] = React.useState<string | null>(null);
   const [parent] = useAutoAnimate();
@@ -132,8 +135,31 @@ export const TaskList: React.FC<TaskListProps> = ({
 
   if (sortedTasks.length === 0) {
     return (
-      <div className="p-8 text-center text-secondary">
-        No tasks found.
+      <div className="p-12 text-center">
+        <div className="flex flex-col items-center gap-4 max-w-md mx-auto">
+          <FileText className="w-16 h-16 text-muted-foreground/50" />
+          <div className="space-y-2">
+            <h3 className="text-lg font-bold text-foreground">No tasks found</h3>
+            <p className="text-sm text-muted-foreground">
+              {tasks.length === 0 
+                ? "Get started by creating your first task. Stay organized and track what matters."
+                : "Try adjusting your filters or search query to find tasks."}
+            </p>
+          </div>
+          {onCreateTask && (
+            <Button
+              onClick={onCreateTask}
+              className="mt-4"
+              size="lg"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Create Your First Task
+            </Button>
+          )}
+          <div className="mt-4 text-xs text-muted-foreground">
+            <p>Press <kbd className="px-2 py-1 text-xs font-mono bg-muted border border-border rounded-none">n</kbd> to create a new task anytime</p>
+          </div>
+        </div>
       </div>
     );
   }

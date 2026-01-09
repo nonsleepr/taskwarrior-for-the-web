@@ -501,6 +501,10 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
                     onProjectClick={handleAddProjectFilter}
                     onTagClick={handleAddTagFilter}
                     isLoading={isLoading}
+                    onCreateTask={() => {
+                      setEditingTask(undefined);
+                      setIsTaskModalOpen(true);
+                    }}
                   />
                 </InlineErrorBoundary>
               </div>
