@@ -108,6 +108,143 @@ This document tracks planned improvements and features for the project.
   - Show line numbers
   - Basic autocomplete for common settings (optional)
 
+## Code Review Improvements (2026-01-09)
+
+### Critical Issues
+
+- [ ] **Fix missing type declarations for react-simple-code-editor**
+  - Add @types/react-simple-code-editor or create custom type declarations
+  - Fix TypeScript compilation error in ConfigEditor.tsx
+
+### Refactoring
+
+- [ ] **Refactor event-driven communication pattern**
+  - Replace CustomEvent('taskwarrior-refresh') with Context-based state management
+  - Add type safety to refresh mechanism
+  - Make data flow more traceable
+
+- [ ] **Unify error handling**
+  - Create handleTaskError utility function
+  - Standardize ExitStatus error handling
+  - Consistent error message display patterns
+
+- [ ] **Extract custom hooks for shared logic**
+  - Create useTaskSorting hook (from TaskList.tsx)
+  - Create useProjectTree hook (from Sidebar.tsx)
+  - Create useTagCloud hook (from Sidebar.tsx)
+
+- [ ] **Refactor TaskModal component**
+  - Extract form state management to useTaskForm hook
+  - Split into CreateTaskForm and EditTaskForm components
+  - Reduce from 684 lines to smaller focused components
+
+- [ ] **Centralize constants**
+  - Create TASK_STATUS constants object
+  - Create KEYBOARD_SHORTCUTS constants object
+  - Move magic strings to named constants
+  - Add explanatory comments for magic numbers
+
+- [ ] **Refactor TaskService date methods**
+  - Create generic setDateField method
+  - Remove duplicate code in setDueDate, setScheduledDate, setWaitDate, setUntilDate
+
+### UI/UX Improvements
+
+- [ ] **Unify loading states**
+  - Create consistent loading component
+  - Add visual feedback for all async operations
+  - Standardize skeleton loaders
+
+- [ ] **Add keyboard shortcut cheatsheet**
+  - Create modal showing all shortcuts (triggered by '?' key)
+  - Consistent modifier key usage
+  - Better input field detection for shortcut blocking
+
+- [ ] **Improve mobile responsiveness**
+  - Consistent breakpoint usage across components
+  - Increase touch target sizes (X buttons from 8px to at least 16px)
+  - Fix tooltip truncation on mobile
+  - Improve sidebar drag behavior on mobile
+
+- [ ] **Fix due date styling to use theme colors**
+  - Replace Tailwind color classes (bg-red-50, text-red-600) with CSS custom properties
+  - Ensure colors adapt to Solarized theme properly
+
+- [ ] **Improve error message display**
+  - Unified error/notification system
+  - Consistent auto-dismiss behavior
+  - Better error message styling
+
+- [ ] **Add empty state guidance**
+  - Provide actionable guidance in empty task list
+  - Add "Create your first task" button
+  - Improve onboarding experience
+
+### Bug Fixes
+
+- [ ] **Fix race condition in terminal init**
+  - Improve script loading state detection in App.tsx
+  - Ensure WASM is ready before checkLoaded() runs
+
+- [ ] **Fix dependency state mutation risk**
+  - Ensure task objects are replaced, not mutated
+  - Review useMemo dependencies in TaskModal.tsx
+
+- [ ] **Improve file system sync error recovery**
+  - Add error recovery for failed sync operations
+  - Prevent data loss on browser crash
+
+- [ ] **Fix memory leak in event listeners**
+  - Review TaskDashboard event listener dependencies
+  - Prevent stale closures
+
+### Code Quality
+
+- [ ] **Reduce TypeScript any usage**
+  - Create proper type definitions
+  - Remove unnecessary @ts-ignore comments
+  - Add explanatory comments for necessary type overrides
+
+- [ ] **Add named constants for magic numbers**
+  - Document timeout durations (10ms, 3000ms)
+  - Add explanatory comments
+
+- [ ] **Standardize import organization**
+  - Follow import order guide consistently
+  - Fix mixed imports in TaskList.tsx and other files
+
+### Enhancements
+
+- [ ] **Add task templates**
+  - Common task patterns users can reuse
+
+- [ ] **Add bulk operations**
+  - Multi-select for batch actions
+
+- [ ] **Add undo history visualization**
+  - Show what can be undone (not just "no operations")
+
+- [ ] **Add task statistics dashboard**
+  - Completion rates, overdue tasks widget
+
+- [ ] **Implement J/K keyboard navigation**
+  - Vim-style task list navigation
+
+- [ ] **Add export/import progress indicators**
+  - Progress bars for large datasets
+
+- [ ] **Add search syntax help**
+  - Tooltip showing Taskwarrior filter syntax
+
+- [ ] **Add auto-save for config editor**
+  - Prevent losing changes
+
+- [ ] **Add task preview on hover**
+  - Show full task details without opening modal
+
+- [ ] **Add recurrence visualization**
+  - Show recurring task chain/timeline
+
 ## Testing
 
 - [ ] **Set up unit testing framework**
