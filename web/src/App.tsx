@@ -191,61 +191,68 @@ function App() {
       if (!pty || !pty.write) return pty;
       
       const originalWrite = pty.write.bind(pty);
-      return {
-        ...pty,
-        write: (data: any) => {
-          // Convert data to string if needed
-          let text: string;
-          if (typeof data === 'string') {
-            text = data;
-          } else if (data instanceof Uint8Array) {
-            text = new TextDecoder().decode(data);
-          } else if (data instanceof ArrayBuffer) {
-            text = new TextDecoder().decode(new Uint8Array(data));
-          } else {
-            // If it's an array-like object, try to convert it
-            try {
-              const uint8Array = new Uint8Array(data);
-              text = new TextDecoder().decode(uint8Array);
-            } catch (e) {
-              // If conversion fails, just pass through
-              originalWrite(data);
-              return;
-            }
+      
+      // Create a proxy that intercepts write but passes through all other methods
+      return new Proxy(pty, {
+        get(target, prop) {
+          if (prop === 'write') {
+            return (data: any) => {
+              // Convert data to string if needed
+              let text: string;
+              if (typeof data === 'string') {
+                text = data;
+              } else if (data instanceof Uint8Array) {
+                text = new TextDecoder().decode(data);
+              } else if (data instanceof ArrayBuffer) {
+                text = new TextDecoder().decode(new Uint8Array(data));
+              } else {
+                // If it's an array-like object, try to convert it
+                try {
+                  const uint8Array = new Uint8Array(data);
+                  text = new TextDecoder().decode(uint8Array);
+                } catch (e) {
+                  // If conversion fails, just pass through
+                  originalWrite(data);
+                  return;
+                }
+              }
+              
+              // Filter out Taskwarrior configuration override messages
+              const linesToFilter = [
+                /Configuration override rc\.color=off/,
+                /Configuration override rc\.confirmation=off?/,
+              ];
+              
+              const lines = text.split('\n');
+              const filteredLines = lines.filter(line => {
+                return !linesToFilter.some(pattern => pattern.test(line));
+              });
+              
+              // Remove consecutive empty lines that may result from filtering
+              const cleanedLines: string[] = [];
+              let previousWasEmpty = false;
+              for (const line of filteredLines) {
+                const isEmpty = line.trim() === '';
+                // Skip consecutive empty lines
+                if (isEmpty && previousWasEmpty) {
+                  continue;
+                }
+                cleanedLines.push(line);
+                previousWasEmpty = isEmpty;
+              }
+              
+              const filteredData = cleanedLines.join('\n');
+              // Only write if we have non-empty content after filtering
+              if (filteredData.trim() || filteredData.includes('\n')) {
+                originalWrite(filteredData);
+              }
+            };
           }
-          
-          // Filter out Taskwarrior configuration override messages
-          const linesToFilter = [
-            /Configuration override rc\.color=off/,
-            /Configuration override rc\.confirmation=off?/,
-          ];
-          
-          const lines = text.split('\n');
-          const filteredLines = lines.filter(line => {
-            return !linesToFilter.some(pattern => pattern.test(line));
-          });
-          
-          // Remove consecutive empty lines that may result from filtering
-          const cleanedLines: string[] = [];
-          let previousWasEmpty = false;
-          for (const line of filteredLines) {
-            const isEmpty = line.trim() === '';
-            // Skip consecutive empty lines
-            if (isEmpty && previousWasEmpty) {
-              continue;
-            }
-            cleanedLines.push(line);
-            previousWasEmpty = isEmpty;
-          }
-          
-          const filteredData = cleanedLines.join('\n');
-          // Only write if we have non-empty content after filtering
-          if (filteredData.trim() || filteredData.includes('\n')) {
-            originalWrite(filteredData);
-          }
-        },
-        resize: pty.resize,
-      };
+          // Pass through all other methods/properties
+          const value = target[prop];
+          return typeof value === 'function' ? value.bind(target) : value;
+        }
+      });
     };
     
     window.Module = {
