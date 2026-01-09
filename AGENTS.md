@@ -325,9 +325,10 @@ const handleAction = async () => {
 3. **Type everything** - Even if verbose, explicit types prevent bugs
 4. **Console logging** - Use descriptive prefixes for debugging WASM interactions
 5. **Testing changes** - Run `npx tsc --noEmit` after changes
-6. **WASM timing** - Be extremely careful with initialization order
-7. **Performance** - Use `useCallback` for event handlers, `useMemo` for expensive computations
-8. **Accessibility** - Include keyboard shortcuts and focus management
+6. **ALWAYS check browser console for errors** - After making changes, ALWAYS test in Chrome and check console for runtime errors, warnings, and exceptions. TypeScript compilation passing does NOT guarantee runtime correctness.
+7. **WASM timing** - Be extremely careful with initialization order
+8. **Performance** - Use `useCallback` for event handlers, `useMemo` for expensive computations
+9. **Accessibility** - Include keyboard shortcuts and focus management
 
 ## Debugging
 

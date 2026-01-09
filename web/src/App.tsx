@@ -193,14 +193,34 @@ function App() {
       const originalWrite = pty.write.bind(pty);
       return {
         ...pty,
-        write: (data: string) => {
+        write: (data: any) => {
+          // Convert data to string if needed
+          let text: string;
+          if (typeof data === 'string') {
+            text = data;
+          } else if (data instanceof Uint8Array) {
+            text = new TextDecoder().decode(data);
+          } else if (data instanceof ArrayBuffer) {
+            text = new TextDecoder().decode(new Uint8Array(data));
+          } else {
+            // If it's an array-like object, try to convert it
+            try {
+              const uint8Array = new Uint8Array(data);
+              text = new TextDecoder().decode(uint8Array);
+            } catch (e) {
+              // If conversion fails, just pass through
+              originalWrite(data);
+              return;
+            }
+          }
+          
           // Filter out Taskwarrior configuration override messages
           const linesToFilter = [
             /Configuration override rc\.color=off/,
             /Configuration override rc\.confirmation=off?/,
           ];
           
-          const lines = data.split('\n');
+          const lines = text.split('\n');
           const filteredLines = lines.filter(line => {
             return !linesToFilter.some(pattern => pattern.test(line));
           });
