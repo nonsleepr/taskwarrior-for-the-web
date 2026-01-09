@@ -130,7 +130,7 @@ This document tracks planned improvements and features for the project.
   - Consistent error message display patterns
   - Added comprehensive error types and logging utilities
 
-- [ ] **Extract custom hooks for shared logic**
+- [x] **Extract custom hooks for shared logic**
   - Create useTaskSorting hook (from TaskList.tsx)
   - Create useProjectTree hook (from Sidebar.tsx)
   - Create useTagCloud hook (from Sidebar.tsx)
@@ -140,7 +140,7 @@ This document tracks planned improvements and features for the project.
   - Split into CreateTaskForm and EditTaskForm components
   - Reduce from 684 lines to smaller focused components
 
-- [ ] **Refactor TaskService date methods**
+- [x] **Refactor TaskService date methods**
   - Create generic setDateField method
   - Remove duplicate code in setDueDate, setScheduledDate, setWaitDate, setUntilDate
 
@@ -160,7 +160,7 @@ This document tracks planned improvements and features for the project.
   - Add visual feedback for all async operations
   - Standardize skeleton loaders
 
-- [ ] **Add keyboard shortcut cheatsheet**
+- [x] **Add keyboard shortcut cheatsheet**
   - Create modal showing all shortcuts (triggered by '?' key)
   - Consistent modifier key usage
   - Better input field detection for shortcut blocking
@@ -175,7 +175,7 @@ This document tracks planned improvements and features for the project.
   - Consistent auto-dismiss behavior
   - Better error message styling
 
-- [ ] **Add empty state guidance**
+- [x] **Add empty state guidance**
   - Provide actionable guidance in empty task list
   - Add "Create your first task" button
   - Improve onboarding experience
