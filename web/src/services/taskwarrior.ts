@@ -269,36 +269,34 @@ class TaskService {
     });
   }
 
-  public async setDueDate(uuid: string, dueDate: string | undefined): Promise<void> {
+  /**
+   * Generic method to set a date field on a task
+   * @param uuid Task UUID
+   * @param field Field name (e.g., 'due', 'scheduled', 'wait', 'until')
+   * @param value Date value or undefined to clear
+   */
+  private async setDateField(uuid: string, field: string, value: string | undefined): Promise<void> {
     return this.enqueue(async () => {
       await this.waitForInitialization();
-      const cmd = `task ${uuid} modify due:${dueDate || ''}`;
+      const cmd = `task ${uuid} modify ${field}:${value || ''}`;
       await this.executeWithTerminalOutput(cmd);
     });
+  }
+
+  public async setDueDate(uuid: string, dueDate: string | undefined): Promise<void> {
+    return this.setDateField(uuid, 'due', dueDate);
   }
 
   public async setScheduledDate(uuid: string, scheduled: string | undefined): Promise<void> {
-    return this.enqueue(async () => {
-      await this.waitForInitialization();
-      const cmd = `task ${uuid} modify scheduled:${scheduled || ''}`;
-      await this.executeWithTerminalOutput(cmd);
-    });
+    return this.setDateField(uuid, 'scheduled', scheduled);
   }
 
   public async setWaitDate(uuid: string, wait: string | undefined): Promise<void> {
-    return this.enqueue(async () => {
-      await this.waitForInitialization();
-      const cmd = `task ${uuid} modify wait:${wait || ''}`;
-      await this.executeWithTerminalOutput(cmd);
-    });
+    return this.setDateField(uuid, 'wait', wait);
   }
 
   public async setUntilDate(uuid: string, until: string | undefined): Promise<void> {
-    return this.enqueue(async () => {
-      await this.waitForInitialization();
-      const cmd = `task ${uuid} modify until:${until || ''}`;
-      await this.executeWithTerminalOutput(cmd);
-    });
+    return this.setDateField(uuid, 'until', until);
   }
 
   /**
