@@ -2,6 +2,7 @@ import React from 'react';
 
 import { X, Link, ArrowUp } from 'lucide-react';
 import clsx from 'clsx';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -10,8 +11,8 @@ import { Linkify } from '../../utils/text';
 import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
 import { PriorityPicker } from '../Priority/PriorityPicker';
 import { tuiSkeleton } from '@/lib/tui';
-import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { TASK_STATUS, UI_SIZES } from '../../constants';
+import { useTaskSorting } from '../../hooks/useTasks';
 
 interface TaskListProps {
   tasks: Task[];
@@ -97,12 +98,9 @@ export const TaskList: React.FC<TaskListProps> = ({
       console.error('Failed to parse drop data:', error);
     }
   };
-  const sortedTasks = React.useMemo(() => {
-    return [...tasks].sort((a, b) => {
-      // Sort by urgency descending
-      return (b.urgency || 0) - (a.urgency || 0);
-    });
-  }, [tasks]);
+  
+  // Use custom hook for sorting tasks
+  const sortedTasks = useTaskSorting(tasks, 'urgency');
 
   if (isLoading) {
     return (
