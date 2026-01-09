@@ -1,18 +1,75 @@
 # Taskwarrior for the Web
 
-Run [Taskwarrior](https://taskwarrior.org/) entirely in your browser with zero server dependencies. This project compiles Taskwarrior to WebAssembly and provides a modern React UI with a terminal/TUI aesthetic.
+Run the full [Taskwarrior](https://taskwarrior.org/) command-line application entirely in your browser with zero server dependencies. This project compiles Taskwarrior to WebAssembly and wraps it with a modern React UI, keeping the powerful CLI at the heart of the experience.
 
-**Features:**
-- ✅ Full Taskwarrior functionality in-browser
-- ✅ Data persists locally in IndexedDB
-- ✅ Terminal interface with xterm.js
-- ✅ Modern task management UI with Solarized theme
-- ✅ Keyboard shortcuts (vim-style navigation)
-- ✅ No server required - 100% client-side
+## Key Features
 
-## Build Architecture
+**🖥️ True Taskwarrior CLI in Browser:**
+- Complete xterm.js terminal running actual Taskwarrior commands
+- Every `task` command works exactly as in the native CLI
+- Full command history, tab completion, and shell interaction
+- The entire app is built around this terminal - it's not a simulation
+
+**💾 Zero Server Dependencies:**
+- Runs 100% in your browser using WebAssembly
+- Data persists locally in IndexedDB
+- No backend, no database, no sync server required (unless you configure one)
+
+**🎨 Modern UI + Classic CLI:**
+- React-based task management interface with Solarized theme
+- Point-and-click task editing, filtering, and organization
+- Keyboard shortcuts (vim-style navigation: `j/k`, `/` for search)
+- Everything the UI does ultimately calls Taskwarrior CLI commands
+
+**⚙️ Full Taskwarrior Configuration:**
+- Edit `.taskrc` configuration file directly in the UI
+- Configure TaskChampion sync servers for multi-device support
+- All standard Taskwarrior features: recurrence, dependencies, contexts, reports
+
+## Architecture
 
 This project uses **layered Nix derivations** for efficient incremental builds, separating dependencies, source patching, WASM compilation, and web bundling into independent cached layers.
+
+The UI is a React application, but **all task operations go through the actual Taskwarrior CLI** running in WebAssembly. When you click "complete task" in the UI, it executes `task <uuid> done` in the terminal. This ensures 100% compatibility with standard Taskwarrior behavior.
+
+## Configuration & Sync
+
+### Editing .taskrc
+
+Open **Settings → Config** to edit your `.taskrc` file with syntax highlighting. You can configure:
+
+- Default reports and filters
+- Custom UDA (User Defined Attributes)
+- Color schemes (though the UI uses Solarized)
+- TaskChampion sync settings
+- Aliases and custom commands
+
+Changes are saved to the WASM filesystem (IndexedDB) and apply immediately.
+
+### Setting Up Sync (Optional)
+
+Taskwarrior supports syncing via TaskChampion servers. To enable:
+
+1. Open **Settings → Config**
+2. Add your sync server configuration:
+   ```ini
+   # TaskChampion sync (for multi-device)
+   tc.server=https://your-sync-server.example.com
+   tc.encryption_secret=your-secret-key
+   ```
+3. Click **Save**
+4. Use the **Sync** button in the header or run `task sync` in the terminal
+
+**Note:** You'll need access to a TaskChampion-compatible sync server. See [TaskChampion documentation](https://github.com/GothenburgBitFactory/taskchampion) for server setup.
+
+### Data Storage
+
+All task data and configuration is stored locally in your browser's IndexedDB:
+- Task database: SQLite via TaskChampion
+- Configuration: `/home/web_user/.taskrc`
+- Sync state: Managed by TaskChampion
+
+Data persists between sessions and survives page refreshes. Export your data via **Settings → Data → Export** for backups.
 
 ## Quick Start
 
@@ -28,11 +85,40 @@ cd web && npm install && npm run dev
 
 # 4. Open browser
 # Navigate to http://localhost:5173
-
-# 5. Test in terminal
-task add My first WASM task
-task list
 ```
+
+### Using the Application
+
+**Terminal Interface** (Press `Ctrl/Cmd + K` or click Terminal tab):
+```bash
+# Add tasks using full Taskwarrior CLI
+task add Buy groceries due:tomorrow +shopping
+task add Write documentation project:docs priority:H
+task add Call dentist +phone
+
+# List and filter tasks
+task list
+task project:docs list
+task +shopping list
+
+# Modify and complete tasks
+task 1 done
+task 2 modify priority:M
+task 3 start
+
+# Use any Taskwarrior command
+task burndown.daily
+task summary
+task export
+```
+
+**Graphical Interface:**
+- Browse and filter tasks in the main view
+- Click any task to edit details in a modal
+- Use search bar with filters: `project:docs status:pending +bug`
+- Keyboard shortcuts: `n` (new task), `?` (shortcuts help), `j/k` (navigate), `c` (toggle completed)
+
+All UI actions execute actual Taskwarrior commands under the hood - you can verify this by watching the terminal output!
 
 ## Why This Structure?
 

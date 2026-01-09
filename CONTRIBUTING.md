@@ -2,6 +2,18 @@
 
 Thank you for your interest in contributing! This document provides guidelines and information for contributors.
 
+## Architecture Overview
+
+This project runs **the actual Taskwarrior CLI** in the browser via WebAssembly. The React UI is built around this terminal:
+
+- **Core**: Taskwarrior C++ codebase + TaskChampion Rust library compiled to WASM
+- **Terminal**: xterm.js running an interactive shell (`shell_wrapper.cpp`)
+- **PTY Bridge**: Custom PTY emulation (`emscripten-pty.js`) connecting terminal to WASM
+- **UI Layer**: React components that execute Taskwarrior commands via the service layer
+- **Storage**: Emscripten's IDBFS syncing WASM filesystem to IndexedDB
+
+When you click "Complete Task" in the UI, it runs `task <uuid> done` in the WASM terminal. This ensures perfect compatibility with Taskwarrior's behavior.
+
 ## Development Setup
 
 ### Prerequisites
@@ -38,16 +50,41 @@ The application will be available at `http://localhost:5173`.
 ```
 taskwarrior-for-the-web/
 ├── patches/              # WASM compatibility patches for Taskwarrior
+├── shell_wrapper.cpp     # C++ shell that runs Taskwarrior commands in a loop
 ├── web/                  # React web application
 │   ├── src/
-│   │   ├── components/  # React components
-│   │   ├── services/    # WASM service layer
+│   │   ├── components/  # React UI components
+│   │   ├── services/    # taskwarrior.ts - Service layer wrapping WASM calls
 │   │   ├── types/       # TypeScript definitions
 │   │   └── utils/       # Helper functions
-│   └── public/          # Static assets (including WASM binaries)
-├── flake.nix            # Nix build configuration
-└── shell_wrapper.cpp    # WASM shell wrapper
+│   └── public/
+│       ├── emscripten-pty.js  # PTY bridge between xterm.js and WASM
+│       ├── task.js            # Emscripten-generated WASM glue code
+│       └── task.wasm          # Compiled Taskwarrior + TaskChampion binary
+├── flake.nix            # Nix build configuration (layered derivations)
+└── taskchampion-cpp-cmakelists.txt  # CMake config for TaskChampion C++ bindings
 ```
+
+### Key Files to Understand
+
+**`shell_wrapper.cpp`** - Entry point for WASM. Provides an interactive shell loop that:
+- Reads commands from PTY stdin
+- Executes Taskwarrior via `Context::getInstance().initialize()` and `run()`
+- Writes output to PTY stdout/stderr
+- Syncs filesystem to IndexedDB after each command
+
+**`web/src/services/taskwarrior.ts`** - Service layer that:
+- Initializes WASM module and PTY
+- Queues and executes Taskwarrior commands
+- Parses JSON output from `task export`
+- Wraps commands like `add`, `done`, `modify` for the UI
+
+**`web/public/emscripten-pty.js`** - PTY emulation:
+- Captures xterm.js terminal I/O
+- Routes to WASM stdin/stdout via Emscripten's TTY system
+- Handles terminal resize, signals (Ctrl+C), and file descriptors
+
+## Project Structure
 
 ## Development Workflow
 
@@ -129,11 +166,31 @@ Before submitting a pull request:
 ### Testing Checklist
 
 - [ ] Application loads without errors
-- [ ] WASM module initializes (check console)
-- [ ] Terminal accepts input
-- [ ] Task operations work (add, list, done, etc.)
-- [ ] Data persists after page refresh
+- [ ] WASM module initializes (check console logs: `[App]`, `[handleTerminalInit]`)
+- [ ] **Terminal accepts input** (Ctrl/Cmd+K to open, type commands)
+- [ ] **CLI commands work**: `task add test`, `task list`, `task 1 done`
+- [ ] **UI operations work**: Click task, edit fields, save changes
+- [ ] **Data persists**: Refresh page, tasks still visible
+- [ ] **Config editor works**: Settings → Config, edit `.taskrc`, save
 - [ ] No console errors during normal operation
+- [ ] Terminal output shows all command results correctly
+
+### Critical Testing: Terminal/WASM Integration
+
+The terminal MUST be initialized **before** WASM loads. Test the initialization sequence:
+
+1. Open DevTools Console
+2. Refresh the page
+3. Look for this log sequence:
+   ```
+   [App] Starting application initialization
+   [handleTerminalInit] Terminal initialized, PTY ready
+   [App] Loading WASM module...
+   [App] WASM module loaded successfully
+   [App] Taskwarrior service initialized
+   ```
+4. Any errors about "Module.pty is undefined" means PTY init failed
+5. Test terminal: Type `task list` and press Enter - should see output
 
 ## Submitting Changes
 
