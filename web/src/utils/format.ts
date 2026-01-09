@@ -79,25 +79,26 @@ export function getUrgencyColor(urgency: number): string {
 
 export function getDueDateStatus(due: string): { colorClass: string; icon: string; label: string } {
     const date = parseTaskDate(due);
-    if (!date) return { colorClass: 'bg-gray-100 text-gray-600', icon: '', label: '' };
+    if (!date) return { colorClass: 'bg-muted text-muted-foreground', icon: '', label: '' };
     
     const now = new Date();
     const diffTime = date.getTime() - now.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
-    let colorClass = 'bg-gray-100 text-gray-600';
+    // Default styling for future dates
+    let colorClass = 'bg-muted text-muted-foreground';
     let icon = '📅';
     
     if (diffTime < 0) {
-        // Overdue
-        colorClass = 'bg-red-50 text-red-600 border border-red-200';
+        // Overdue - use destructive theme color (red)
+        colorClass = 'bg-destructive/10 text-destructive border border-destructive';
         icon = '⚠️';
     } else if (diffDays <= 1) {
-        // Due today/tomorrow
-        colorClass = 'bg-orange-50 text-orange-600 border border-orange-200';
+        // Due today/tomorrow - use Solarized orange
+        colorClass = 'bg-sol-orange/10 text-sol-orange border border-sol-orange';
     } else if (diffDays <= 7) {
-        // Due this week
-        colorClass = 'bg-blue-50 text-blue-600 border border-blue-200';
+        // Due this week - use accent (Solarized blue)
+        colorClass = 'bg-accent/10 text-accent border border-accent';
     }
     
     return {
