@@ -185,8 +185,38 @@ function App() {
     // Configure Emscripten Module for immediate init
     // Preserve PTY if it was already set up by handleTerminalInit
     const existingPty = window.Module?.pty;
+    
+    // Create a filtered PTY write function to suppress unwanted stderr messages
+    const createFilteredPty = (pty: any) => {
+      if (!pty || !pty.write) return pty;
+      
+      const originalWrite = pty.write.bind(pty);
+      return {
+        ...pty,
+        write: (data: string) => {
+          // Filter out Taskwarrior configuration override messages
+          const linesToFilter = [
+            /Configuration override rc\.color=off/,
+            /Configuration override rc\.confirmation=off?/,
+          ];
+          
+          const lines = data.split('\n');
+          const filteredLines = lines.filter(line => {
+            return !linesToFilter.some(pattern => pattern.test(line));
+          });
+          
+          const filteredData = filteredLines.join('\n');
+          // Only write if we have non-empty content after filtering
+          if (filteredData.trim() || filteredData.includes('\n')) {
+            originalWrite(filteredData);
+          }
+        },
+        resize: pty.resize,
+      };
+    };
+    
     window.Module = {
-      pty: existingPty, // Preserve PTY from handleTerminalInit
+      pty: createFilteredPty(existingPty), // Wrap PTY with filter
       ENV: {
         HOME: HOME_PATH
       },

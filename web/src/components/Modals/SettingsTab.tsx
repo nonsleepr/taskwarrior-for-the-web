@@ -63,12 +63,21 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </div>
         )}
 
-        <ConfigEditor
-          value={config}
-          onChange={setConfig}
-          disabled={isLoading}
-          className="flex-1 !min-h-0"
-        />
+        {isLoading && !error ? (
+          <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            <div className="text-center">
+              <div className="mb-2 text-lg">Loading .taskrc...</div>
+              <div className="text-xs">Please wait</div>
+            </div>
+          </div>
+        ) : (
+          <ConfigEditor
+            value={config}
+            onChange={setConfig}
+            disabled={isLoading}
+            className="flex-1 !min-h-0"
+          />
+        )}
       </div>
       
       {/* Footer */}
