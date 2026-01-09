@@ -223,27 +223,32 @@ function App() {
                 /Configuration override rc\.confirmation=off?/,
               ];
               
+              // Check if any line matches the patterns to filter
+              const hasLinesToFilter = linesToFilter.some(pattern => pattern.test(text));
+              
+              if (!hasLinesToFilter) {
+                // No lines to filter, pass through unchanged
+                originalWrite(data);
+                return;
+              }
+              
+              // Split by newlines, preserving information about trailing newline
+              const hasTrailingNewline = text.endsWith('\n');
               const lines = text.split('\n');
+              
+              // Filter out only the lines that match the patterns
               const filteredLines = lines.filter(line => {
                 return !linesToFilter.some(pattern => pattern.test(line));
               });
               
-              // Remove consecutive empty lines that may result from filtering
-              const cleanedLines: string[] = [];
-              let previousWasEmpty = false;
-              for (const line of filteredLines) {
-                const isEmpty = line.trim() === '';
-                // Skip consecutive empty lines
-                if (isEmpty && previousWasEmpty) {
-                  continue;
-                }
-                cleanedLines.push(line);
-                previousWasEmpty = isEmpty;
+              // Reconstruct the text, preserving the trailing newline if it existed
+              let filteredData = filteredLines.join('\n');
+              if (hasTrailingNewline && !filteredData.endsWith('\n')) {
+                filteredData += '\n';
               }
               
-              const filteredData = cleanedLines.join('\n');
-              // Only write if we have non-empty content after filtering
-              if (filteredData.trim() || filteredData.includes('\n')) {
+              // Only write if we have content after filtering
+              if (filteredData.length > 0) {
                 originalWrite(filteredData);
               }
             };
