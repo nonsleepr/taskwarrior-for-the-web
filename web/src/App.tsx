@@ -218,29 +218,36 @@ function App() {
               }
               
               // Filter out Taskwarrior configuration override messages
-              // These messages are typically written as complete lines
               const linesToFilter = [
                 /Configuration override rc\.color=off/,
                 /Configuration override rc\.confirmation=off?/,
               ];
               
-              // Check if this entire write is just a stderr message to filter
-              const lines = text.split('\n');
-              const shouldFilterEntireWrite = lines.every(line => {
-                // Empty lines are OK (from split with trailing newline)
-                if (line.trim() === '') return true;
-                // Check if line matches filter pattern
-                return linesToFilter.some(pattern => pattern.test(line));
-              });
+              // Check if text contains any lines to filter
+              const hasStderrLines = linesToFilter.some(pattern => pattern.test(text));
               
-              if (shouldFilterEntireWrite) {
-                // This entire write is just stderr messages, don't write anything
+              if (!hasStderrLines) {
+                // No stderr to filter, pass through unchanged
+                originalWrite(data);
                 return;
               }
               
-              // Otherwise, pass through unchanged
-              // (We don't do partial filtering to avoid mangling output)
-              originalWrite(data);
+              // Filter out stderr lines but preserve structure
+              const lines = text.split('\n');
+              const filteredLines = lines.map(line => {
+                // If line matches stderr pattern, replace with empty string
+                const matchesStderr = linesToFilter.some(pattern => pattern.test(line));
+                return matchesStderr ? '' : line;
+              });
+              
+              // Reconstruct text
+              const filteredData = filteredLines.join('\n');
+              
+              // Only write if there's any non-empty content
+              // (but preserve empty lines that are part of formatting)
+              if (filteredData.trim().length > 0 || filteredData.includes('\n')) {
+                originalWrite(filteredData);
+              }
             };
           }
           // Pass through all other methods/properties
