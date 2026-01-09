@@ -225,7 +225,20 @@ function App() {
             return !linesToFilter.some(pattern => pattern.test(line));
           });
           
-          const filteredData = filteredLines.join('\n');
+          // Remove consecutive empty lines that may result from filtering
+          const cleanedLines: string[] = [];
+          let previousWasEmpty = false;
+          for (const line of filteredLines) {
+            const isEmpty = line.trim() === '';
+            // Skip consecutive empty lines
+            if (isEmpty && previousWasEmpty) {
+              continue;
+            }
+            cleanedLines.push(line);
+            previousWasEmpty = isEmpty;
+          }
+          
+          const filteredData = cleanedLines.join('\n');
           // Only write if we have non-empty content after filtering
           if (filteredData.trim() || filteredData.includes('\n')) {
             originalWrite(filteredData);
