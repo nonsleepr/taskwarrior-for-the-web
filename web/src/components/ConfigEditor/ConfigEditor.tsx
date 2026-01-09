@@ -126,33 +126,29 @@ export const ConfigEditor: React.FC<ConfigEditorProps> = ({
     return (
       <>
         {tokens.map((lineTokens, lineIndex) => (
-          <div key={lineIndex} className="table-row">
-            <span className="table-cell text-right pr-4 select-none text-muted-foreground/50 w-10 text-xs">
-              {lineIndex + 1}
-            </span>
-            <span className="table-cell">
-              {lineTokens.map((token, tokenIndex) => {
-                let color = theme.plain.color;
-                const style = theme.styles.find(s => 
-                  s.types.some(t => token.types.includes(t))
-                );
-                if (style) {
-                  color = style.style.color || color;
-                }
-                
-                return (
-                  <span
-                    key={tokenIndex}
-                    style={{
-                      color,
-                      fontStyle: style?.style.fontStyle,
-                    }}
-                  >
-                    {token.content}
-                  </span>
-                );
-              })}
-            </span>
+          <div key={lineIndex}>
+            {lineTokens.map((token, tokenIndex) => {
+              let color = theme.plain.color;
+              const style = theme.styles.find(s => 
+                s.types.some(t => token.types.includes(t))
+              );
+              if (style) {
+                color = style.style.color || color;
+              }
+              
+              return (
+                <span
+                  key={tokenIndex}
+                  style={{
+                    color,
+                    fontStyle: style?.style.fontStyle,
+                  }}
+                >
+                  {token.content}
+                </span>
+              );
+            })}
+            {lineIndex < tokens.length - 1 && '\n'}
           </div>
         ))}
       </>
