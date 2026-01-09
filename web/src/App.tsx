@@ -218,39 +218,29 @@ function App() {
               }
               
               // Filter out Taskwarrior configuration override messages
+              // These messages are typically written as complete lines
               const linesToFilter = [
                 /Configuration override rc\.color=off/,
                 /Configuration override rc\.confirmation=off?/,
               ];
               
-              // Check if any line matches the patterns to filter
-              const hasLinesToFilter = linesToFilter.some(pattern => pattern.test(text));
+              // Check if this entire write is just a stderr message to filter
+              const lines = text.split('\n');
+              const shouldFilterEntireWrite = lines.every(line => {
+                // Empty lines are OK (from split with trailing newline)
+                if (line.trim() === '') return true;
+                // Check if line matches filter pattern
+                return linesToFilter.some(pattern => pattern.test(line));
+              });
               
-              if (!hasLinesToFilter) {
-                // No lines to filter, pass through unchanged
-                originalWrite(data);
+              if (shouldFilterEntireWrite) {
+                // This entire write is just stderr messages, don't write anything
                 return;
               }
               
-              // Split by newlines, preserving information about trailing newline
-              const hasTrailingNewline = text.endsWith('\n');
-              const lines = text.split('\n');
-              
-              // Filter out only the lines that match the patterns
-              const filteredLines = lines.filter(line => {
-                return !linesToFilter.some(pattern => pattern.test(line));
-              });
-              
-              // Reconstruct the text, preserving the trailing newline if it existed
-              let filteredData = filteredLines.join('\n');
-              if (hasTrailingNewline && !filteredData.endsWith('\n')) {
-                filteredData += '\n';
-              }
-              
-              // Only write if we have content after filtering
-              if (filteredData.length > 0) {
-                originalWrite(filteredData);
-              }
+              // Otherwise, pass through unchanged
+              // (We don't do partial filtering to avoid mangling output)
+              originalWrite(data);
             };
           }
           // Pass through all other methods/properties
