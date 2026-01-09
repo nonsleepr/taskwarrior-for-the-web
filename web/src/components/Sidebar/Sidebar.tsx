@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
 
-import { Task } from '../../types/task';
+import { ChevronRight } from 'lucide-react';
+import clsx from 'clsx';
+
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronRight } from 'lucide-react';
+
+import { Task } from '../../types/task';
 import { tuiSheet } from '@/lib/tui';
-import clsx from 'clsx';
+import { TASK_STATUS, TIMING, FILTER_PREFIXES } from '../../constants';
 
 interface SidebarProps {
   tasks: Task[];
@@ -80,7 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const projectTree = useMemo(() => {
     const projects = new Set<string>();
     tasks.forEach(task => {
-      const isCompleted = task.status === 'completed' || task.status === 'deleted';
+      const isCompleted = task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED;
       if (task.project && (showCompleted || !isCompleted)) {
         projects.add(task.project);
       }
@@ -107,7 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const tagCloud = useMemo(() => {
     const tagCounts = new Map<string, number>();
     tasks.forEach(task => {
-      const isCompleted = task.status === 'completed' || task.status === 'deleted';
+      const isCompleted = task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED;
       if (task.tags && (showCompleted || !isCompleted)) {
         task.tags.forEach(tag => {
           tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
@@ -126,7 +129,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [tasks, showCompleted]);
 
   const handleDragStart = (e: React.DragEvent, value: string) => {
-    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'project', value }));
+    e.dataTransfer.setData('text/plain', JSON.stringify({ type: FILTER_PREFIXES.PROJECT.replace(':', ''), value }));
     e.dataTransfer.effectAllowed = 'copy';
 
     // Hide sidebar on mobile when dragging starts to allow dropping on tasks
@@ -134,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       // Use a small timeout to allow the drag image to be generated from the visible element
       setTimeout(() => {
         onClose();
-      }, 10);
+      }, TIMING.MOBILE_DRAG_DELAY);
     }
   };
 

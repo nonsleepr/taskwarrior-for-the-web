@@ -1,13 +1,17 @@
 import React from 'react';
-import { Task } from '../../types/task';
+
 import { X, Link, ArrowUp } from 'lucide-react';
 import clsx from 'clsx';
+
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { Task } from '../../types/task';
 import { Linkify } from '../../utils/text';
 import { getUrgencyColor, getDueDateStatus, formatTaskDate } from '../../utils/format';
 import { PriorityPicker } from '../Priority/PriorityPicker';
-import { Skeleton } from '@/components/ui/skeleton';
 import { tuiSkeleton } from '@/lib/tui';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { TASK_STATUS, UI_SIZES } from '../../constants';
 
 interface TaskListProps {
   tasks: Task[];
@@ -155,11 +159,11 @@ export const TaskList: React.FC<TaskListProps> = ({
             <div className="pl-2 py-3 pr-1.5 flex flex-col items-center gap-1 w-[64px]">
               <input
                 type="checkbox"
-                checked={task.status === 'completed' || task.status === 'deleted'}
+                checked={task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED}
                 ref={(el) => {
                   if (el) {
                     // Show indeterminate state for started tasks
-                    el.indeterminate = task.status === 'pending' && !!task.start;
+                    el.indeterminate = task.status === TASK_STATUS.PENDING && !!task.start;
                   }
                 }}
                 onChange={(e) => {
@@ -168,7 +172,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                 }}
                 onClick={(e) => e.stopPropagation()}
                 className="w-5 h-5 text-accent focus:ring-accent border-border cursor-pointer bg-card"
-                title={task.start && task.status === 'pending' ? 'Started (click to complete)' : task.status === 'completed' ? 'Completed (click to uncomplete)' : 'Pending (click to start)'}
+                title={task.start && task.status === TASK_STATUS.PENDING ? 'Started (click to complete)' : task.status === TASK_STATUS.COMPLETED ? 'Completed (click to uncomplete)' : 'Pending (click to start)'}
               />
               {task.urgency !== undefined && (
                 <span
@@ -193,7 +197,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                 <div className="flex items-start justify-between gap-2">
                 <p className={clsx(
                   "text-sm font-medium text-primary truncate",
-                  (task.status === 'completed' || task.status === 'deleted') && "line-through text-secondary"
+                  (task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED) && "line-through text-secondary"
                 )}>
                   <Linkify text={task.description} />
                 </p>
@@ -217,7 +221,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                       className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-primary p-0.5 opacity-0 group-hover/project:opacity-100 transition-opacity border border-border"
                       title="Remove project"
                     >
-                      <X size={8} />
+                      <X size={UI_SIZES.MIN_TOUCH_TARGET} />
                     </button>
                   </span>
                 )}
@@ -240,7 +244,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                       className="absolute -top-1 -right-1.5 bg-surface hover:bg-highlight text-accent p-0.5 opacity-0 group-hover/tag:opacity-100 transition-opacity border border-border"
                       title="Remove tag"
                     >
-                      <X size={8} />
+                      <X size={UI_SIZES.MIN_TOUCH_TARGET} />
                     </button>
                   </span>
                 ))}

@@ -20,6 +20,7 @@ import { Task } from '../../types/task';
 import { taskService } from '../../services/taskwarrior';
 import { tuiTooltip, tuiKbd } from '@/lib/tui';
 import { Terminal as XTerm } from 'xterm';
+import { TASK_STATUS, KEYS, TIMING, FILTER_PREFIXES } from '../../constants';
 
 interface TaskDashboardProps {
   onTerminalInit: (term: XTerm) => void;
@@ -46,7 +47,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const filterString = useMemo(() => {
     const parts = [...filterTokens];
     if (filterInput) parts.push(filterInput);
-    if (!showCompleted) parts.push('status:pending');
+    if (!showCompleted) parts.push(`${FILTER_PREFIXES.STATUS}${TASK_STATUS.PENDING}`);
     return parts.join(' ');
   }, [filterTokens, filterInput, showCompleted]);
 
@@ -69,19 +70,19 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
   const handleToggleStatus = useCallback(async (task: Task) => {
     try {
       // Cycle through: pending -> started -> completed -> pending
-      if (task.status === 'completed' || task.status === 'deleted') {
+      if (task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED) {
         // Un-complete: go back to pending (without start time)
-        await taskService.toggleTaskStatus(task.uuid, 'pending');
+        await taskService.toggleTaskStatus(task.uuid, TASK_STATUS.PENDING);
         // If it had a start time, stop it
         if (task.start) {
           await taskService.stopTask(task.uuid);
         }
-      } else if (task.status === 'pending' && !task.start) {
+      } else if (task.status === TASK_STATUS.PENDING && !task.start) {
         // Not started yet: start the task
         await taskService.startTask(task.uuid);
-      } else if (task.status === 'pending' && task.start) {
+      } else if (task.status === TASK_STATUS.PENDING && task.start) {
         // Task is active: complete it
-        await taskService.toggleTaskStatus(task.uuid, 'completed');
+        await taskService.toggleTaskStatus(task.uuid, TASK_STATUS.COMPLETED);
       }
       await refreshTasks();
       window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
@@ -148,19 +149,19 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
 
   const handleAddProjectFilter = useCallback((project: string) => {
     if (project) {
-      const token = `project:${project}`;
+      const token = `${FILTER_PREFIXES.PROJECT}${project}`;
       setFilterTokens(prev => {
-        const others = prev.filter(t => !t.startsWith('project:'));
+        const others = prev.filter(t => !t.startsWith(FILTER_PREFIXES.PROJECT));
         return [...others, token];
       });
     } else {
-      setFilterTokens(prev => prev.filter(t => !t.startsWith('project:')));
+      setFilterTokens(prev => prev.filter(t => !t.startsWith(FILTER_PREFIXES.PROJECT)));
     }
   }, []);
 
   const handleAddTagFilter = useCallback((tag: string) => {
     if (tag) {
-      const token = `+${tag}`;
+      const token = `${FILTER_PREFIXES.TAG}${tag}`;
       if (!filterTokens.includes(token)) {
         setFilterTokens(prev => [...prev, token]);
       }
@@ -199,14 +200,14 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       } else {
         // Show error message when undo fails (e.g., "No operations to undo")
         setUndoError(result.message);
-        // Auto-clear error after 3 seconds
-        setTimeout(() => setUndoError(null), 3000);
+        // Auto-clear error after timeout
+        setTimeout(() => setUndoError(null), TIMING.ERROR_DISMISS_TIMEOUT);
       }
       console.log('[TaskDashboard] Undo result:', result);
     } catch (e: any) {
       console.error('[TaskDashboard] Undo failed:', e);
       setUndoError('Undo operation failed');
-      setTimeout(() => setUndoError(null), 3000);
+      setTimeout(() => setUndoError(null), TIMING.ERROR_DISMISS_TIMEOUT);
     } finally {
       setIsUndoing(false);
     }
@@ -242,7 +243,7 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       }
 
       // Ctrl/Cmd + K: Toggle terminal
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === KEYS.K_LOWER || e.key === KEYS.K_UPPER)) {
         e.preventDefault();
         if (isSettingsOpen && settingsInitialTab === 'terminal') {
           // If terminal is already open, close the modal
@@ -255,20 +256,20 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       }
 
       // Ctrl/Cmd + ,: Open settings
-      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+      if ((e.ctrlKey || e.metaKey) && e.key === KEYS.COMMA) {
         e.preventDefault();
         setSettingsInitialTab('settings');
         setIsSettingsOpen(true);
       }
 
       // Ctrl/Cmd + R: Refresh tasks
-      if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === KEYS.R_LOWER || e.key === KEYS.R_UPPER)) {
         e.preventDefault();
         refreshTasks();
       }
 
       // Ctrl/Cmd + Z: Undo
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === KEYS.Z_LOWER || e.key === KEYS.Z_UPPER) && !e.shiftKey) {
         e.preventDefault();
         if (!isUndoing) {
           handleUndo();
@@ -276,20 +277,20 @@ export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) 
       }
 
       // N: Open new task modal
-      if (e.key === 'n' && !e.ctrlKey && !e.metaKey) {
+      if ((e.key === KEYS.N_LOWER || e.key === KEYS.N_UPPER) && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         setEditingTask(undefined);
         setIsTaskModalOpen(true);
       }
 
       // C: Toggle show completed
-      if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
+      if ((e.key === KEYS.C_LOWER || e.key === KEYS.C_UPPER) && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         setShowCompleted(prev => !prev);
       }
 
       // /: Focus search
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+      if (e.key === KEYS.SLASH && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         const searchInput = document.querySelector('input[placeholder*="Filter"]') as HTMLInputElement;
         if (searchInput) searchInput.focus();

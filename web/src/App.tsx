@@ -4,7 +4,13 @@ import { TerminalLoader } from './components/Loader/TerminalLoader';
 import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
 import { Terminal as XTerm } from 'xterm';
 import { TaskwarriorModule, taskService } from './services/taskwarrior';
-import { SHELL_PROMPT, HOME_PATH, SIGINT_EXIT_CODE, TASKRC_PATH } from './constants';
+import { 
+  SHELL_PROMPT, 
+  HOME_PATH, 
+  SIGINT_EXIT_CODE, 
+  TASKRC_PATH,
+  TIMING 
+} from './constants';
 
 // Expose Terminal globally for xterm-pty (unpkg version)
 // @ts-ignore - XTerm constructor exposed globally for xterm-pty dynamic import
@@ -54,7 +60,7 @@ function App() {
             if (window.Module && window.Module.FS && window.Module.calledRun) {
               resolve();
             } else {
-              setTimeout(check, 50);
+              setTimeout(check, TIMING.WASM_CHECK_INTERVAL);
             }
           };
           check();
@@ -68,10 +74,10 @@ function App() {
       term.onData(async (data) => {
         if (shellState.isRunningCommand) return;
         
-        // Check for Enter (CR)
-        if (data === '\r') {
-          // Wait a bit to allow PTY to process the CR and flush the line to slave
-          await new Promise(resolve => setTimeout(resolve, 10));
+          // Check for Enter (CR)
+          if (data === '\r') {
+            // Wait to allow PTY to process the CR and flush the line to slave
+            await new Promise(resolve => setTimeout(resolve, TIMING.PTY_PROCESSING_DELAY));
           
           // Read the line from the slave
           let cmd = '';
@@ -168,7 +174,7 @@ function App() {
           setIsWasmLoaded(true);
           window.dispatchEvent(new CustomEvent('taskwarrior-refresh'));
         } else {
-          setTimeout(checkLoaded, 100);
+          setTimeout(checkLoaded, TIMING.SCRIPT_CHECK_INTERVAL);
         }
       };
       checkLoaded();

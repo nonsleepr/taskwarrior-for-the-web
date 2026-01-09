@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+
 import { Edit3, ChevronDown, ChevronUp, Plus, X, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import { taskService } from '../../services/taskwarrior';
 import { Task } from '../../types/task';
 import { formatDateForInput, formatDateForDisplay } from '../../utils/format';
 import { tuiAlertDialog, tuiAlertDialogTitle, tuiAlertDialogDescription } from '@/lib/tui';
+import { TIMING, KEYS } from '../../constants';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -183,7 +185,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       // Focus input
       setTimeout(() => {
         inputRef.current?.focus();
-      }, 50);
+      }, TIMING.FOCUS_DELAY);
     }
   }, [isOpen, task]);
 
@@ -192,7 +194,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     if (!isOpen) return;
     
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === KEYS.ESCAPE) {
         e.preventDefault();
         onClose();
       }

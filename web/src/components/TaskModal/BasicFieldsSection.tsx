@@ -1,4 +1,5 @@
 import React, { RefObject } from 'react';
+
 import { Plus, X, Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+
+import { UI_SIZES } from '../../constants';
 
 interface BasicFieldsSectionProps {
   // Description
@@ -193,7 +196,7 @@ export const BasicFieldsSection: React.FC<BasicFieldsSectionProps> = ({
                   className="text-secondary hover:text-sol-red"
                   disabled={isSubmitting}
                 >
-                  <X size={12} />
+                  <X size={UI_SIZES.MIN_TOUCH_TARGET} />
                 </button>
               </span>
             ))}

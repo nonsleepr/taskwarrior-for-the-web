@@ -1,10 +1,13 @@
 import React from 'react';
+
 import { Link, Unlink, Plus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
 import { Task } from '../../types/task';
+import { UI_SIZES } from '../../constants';
 
 interface DependenciesSectionProps {
   // Dependencies data
@@ -106,7 +109,7 @@ export const DependenciesSection: React.FC<DependenciesSectionProps> = ({
                 setDependencySearch('');
               }}
             >
-              <X size={12} />
+              <X size={UI_SIZES.MIN_TOUCH_TARGET} />
             </Button>
           </div>
           <div className="max-h-32 overflow-y-auto space-y-1">
