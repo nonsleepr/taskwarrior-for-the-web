@@ -15,14 +15,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onClose 
 }) => {
   const [config, setConfig] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start as loading
   const [error, setError] = useState<string | null>(null);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
 
   useEffect(() => {
-    if (isActive) {
+    if (isActive && !hasLoadedOnce) {
       loadConfig();
     }
-  }, [isActive]);
+  }, [isActive, hasLoadedOnce]);
 
   const loadConfig = async () => {
     setIsLoading(true);
@@ -30,6 +31,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     try {
       const content = await taskService.getConfig();
       setConfig(content);
+      setHasLoadedOnce(true);
     } catch (err) {
       console.error('Failed to load config:', err);
       setError('Failed to load configuration');
