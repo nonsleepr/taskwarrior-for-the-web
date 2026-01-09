@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 
 import { ChevronRight } from 'lucide-react';
 import clsx from 'clsx';
@@ -8,7 +8,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 import { Task } from '../../types/task';
 import { tuiSheet } from '@/lib/tui';
-import { TASK_STATUS, TIMING, FILTER_PREFIXES } from '../../constants';
+import { TIMING, FILTER_PREFIXES } from '../../constants';
+import { useProjectTree, useTagCloud, ProjectTreeNode } from '../../hooks/useTasks';
 
 interface SidebarProps {
   tasks: Task[];
@@ -21,13 +22,13 @@ interface SidebarProps {
 }
 
 interface ProjectNodeProps {
-  child: any;
+  child: ProjectTreeNode;
   depth: number;
   isSelected: boolean;
   onSelectProject: (project: string) => void;
   onClose: () => void;
   handleDragStart: (e: React.DragEvent, value: string) => void;
-  renderProjectNode: (node: any, depth: number) => React.ReactNode[];
+  renderProjectNode: (node: Record<string, ProjectTreeNode>, depth: number) => React.ReactNode[];
 }
 
 const ProjectNode: React.FC<ProjectNodeProps> = ({
@@ -80,53 +81,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [tagsOpen, setTagsOpen] = useState(true);
-  const projectTree = useMemo(() => {
-    const projects = new Set<string>();
-    tasks.forEach(task => {
-      const isCompleted = task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED;
-      if (task.project && (showCompleted || !isCompleted)) {
-        projects.add(task.project);
-      }
-    });
-
-    const tree: Record<string, any> = {};
-    Array.from(projects).sort().forEach(project => {
-      const parts = project.split('.');
-      let current = tree;
-      parts.forEach((part, index) => {
-        if (!current[part]) {
-          current[part] = {
-            _name: part,
-            _fullPath: parts.slice(0, index + 1).join('.'),
-            _children: {}
-          };
-        }
-        current = current[part]._children;
-      });
-    });
-    return tree;
-  }, [tasks, showCompleted]);
-
-  const tagCloud = useMemo(() => {
-    const tagCounts = new Map<string, number>();
-    tasks.forEach(task => {
-      const isCompleted = task.status === TASK_STATUS.COMPLETED || task.status === TASK_STATUS.DELETED;
-      if (task.tags && (showCompleted || !isCompleted)) {
-        task.tags.forEach(tag => {
-          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
-        });
-      }
-    });
-
-    // Sort by count descending, then alphabetically
-    return Array.from(tagCounts.entries())
-      .sort((a, b) => {
-        if (b[1] !== a[1]) {
-          return b[1] - a[1]; // Sort by count descending
-        }
-        return a[0].localeCompare(b[0]); // Then alphabetically
-      });
-  }, [tasks, showCompleted]);
+  
+  // Use custom hooks for project tree and tag cloud
+  const projectTree = useProjectTree(tasks, showCompleted);
+  const tagCloud = useTagCloud(tasks, showCompleted);
 
   const handleDragStart = (e: React.DragEvent, value: string) => {
     e.dataTransfer.setData('text/plain', JSON.stringify({ type: FILTER_PREFIXES.PROJECT.replace(':', ''), value }));
@@ -141,9 +99,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const renderProjectNode = (node: any, depth: number = 0) => {
-    const children = Object.values(node).filter((v: any) => typeof v === 'object' && v._name);
-    children.sort((a: any, b: any) => a._name.localeCompare(b._name));
+  const renderProjectNode = (node: Record<string, ProjectTreeNode>, depth: number = 0) => {
+    const children = Object.values(node).filter((v): v is ProjectTreeNode => typeof v === 'object' && '_name' in v);
+    children.sort((a, b) => a._name.localeCompare(b._name));
 
     return children.map((child: any) => {
       const isSelected = Boolean(currentProject === child._fullPath || (currentProject && currentProject.startsWith(child._fullPath + '.')));
