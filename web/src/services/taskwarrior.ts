@@ -21,8 +21,7 @@ export interface TaskwarriorModule {
     unlink: (path: string) => void;
   };
   pty?: {
-    resize: (cols: number, rows: number) => void;
-    write: (data: string) => void;
+    write: (data: string | number[]) => void;
   };
   exit?: (status: number) => void;
   ENV?: { [key: string]: string };

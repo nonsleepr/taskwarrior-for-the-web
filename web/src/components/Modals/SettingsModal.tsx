@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 
 import { Settings, Terminal as TerminalIcon, Database, X } from 'lucide-react';
-import { Terminal as XTerm } from 'xterm';
+import type { WTerm } from '@wterm/dom';
+import type { TerminalPtyBridge } from '@/lib/terminalPty';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Kbd } from '@/components/ui/kbd';
@@ -18,7 +19,7 @@ interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
-  onTerminalInit: (term: XTerm) => void;
+  onTerminalInit: (term: WTerm, pty: TerminalPtyBridge) => void;
   initialTab?: SettingsTabType;
 }
 
@@ -63,10 +64,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         />
       )}
       
-      {/* HUD Panel - always rendered for terminal, just positioned off-screen when closed */}
+      {/* HUD Panel - always rendered for terminal, just hidden (not off-screen) when closed.
+          Keeping its real layout size while closed (instead of moving it off-screen with no
+          width constraint) means the terminal measures its true final width from the start,
+          since wterm's built-in core doesn't reflow previously-written rows after a resize. */}
       <div 
-        className={`fixed z-[1000] flex items-center justify-center ${isOpen ? 'inset-0 animate-in fade-in duration-300' : 'pointer-events-none'}`}
-        style={!isOpen ? { top: '-9999px', left: '-9999px' } : undefined}
+        className={`fixed inset-0 z-[1000] flex items-center justify-center ${isOpen ? 'animate-in fade-in duration-300' : 'invisible pointer-events-none'}`}
       >
         <div className="bg-card border-2 border-border w-full max-w-6xl m-4 flex flex-col h-[95vh] shadow-2xl">
           {/* Header */}

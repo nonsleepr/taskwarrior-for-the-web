@@ -8,9 +8,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- emscripten-pty.js is NOT needed here as it is a build-time lib, but if task.js relies on globals from it, we might need it. 
-         However, xterm-pty npm package replaces the runtime logic. 
-         Let's try removing it first as it caused conflicts. -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

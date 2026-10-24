@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import type { WTerm } from '@wterm/dom';
 import { TaskDashboard } from './components/TaskDashboard/TaskDashboard';
 import { TerminalLoader } from './components/Loader/TerminalLoader';
 import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
-import { Terminal as XTerm } from 'xterm';
+import type { TerminalPtyBridge } from './lib/terminalPty';
 import { TaskwarriorModule, taskService } from './services/taskwarrior';
 import { 
   SHELL_PROMPT, 
@@ -12,9 +13,8 @@ import {
   TIMING 
 } from './constants';
 
-// Expose Terminal globally for xterm-pty (unpkg version)
-// @ts-ignore - XTerm constructor exposed globally for xterm-pty dynamic import
-window.Terminal = XTerm;
+// Clear screen + scrollback, cursor home - used to implement the `clear` builtin
+const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
 
 // Shell State
 const shellState = {
@@ -27,31 +27,19 @@ function App() {
   const [isPtyReady, setIsPtyReady] = useState(false);
   const isInitializedRef = useRef(false);
 
-  const handleTerminalInit = useCallback(async (term: XTerm) => {
+  const handleTerminalInit = useCallback(async (term: WTerm, pty: TerminalPtyBridge) => {
     console.log('[handleTerminalInit] Terminal ready, setting up PTY');
-    
-    try {
-      // @ts-ignore - Dynamic ESM import from unpkg CDN requires unsafe any cast
-      const xtermPtyModule = await import('https://unpkg.com/xterm-pty@0.11.1/index.mjs');
-      const { openpty } = xtermPtyModule;
-      const { master, slave } = openpty();
-      
-      term.loadAddon(master);
 
+    try {
       // Set PTY on Module immediately (before WASM loads)
       if (!window.Module) {
         window.Module = {} as any;
       }
-      window.Module.pty = slave;
+      window.Module.pty = pty.slave;
       console.log('[handleTerminalInit] PTY connected to Module, ready for WASM');
-      
+
       // Signal that PTY is ready so WASM can load
       setIsPtyReady(true);
-      
-      // Resize PTY to match terminal
-      if ((slave as any).resize) {
-        (slave as any).resize(term.cols, term.rows);
-      }
 
       // Wait for WASM to fully initialize
       const waitForWasm = () => {
@@ -71,21 +59,21 @@ function App() {
       console.log('[handleTerminalInit] WASM fully initialized')
 
       // Intercept Enter key to capture command
-      term.onData(async (data) => {
+      pty.onKeystroke(async (data) => {
         if (shellState.isRunningCommand) return;
-        
-          // Check for Enter (CR)
-          if (data === '\r') {
-            // Wait to allow PTY to process the CR and flush the line to slave
-            await new Promise(resolve => setTimeout(resolve, TIMING.PTY_PROCESSING_DELAY));
-          
+
+        // Check for Enter (CR)
+        if (data === '\r') {
+          // Wait to allow PTY to process the CR and flush the line to slave
+          await new Promise(resolve => setTimeout(resolve, TIMING.PTY_PROCESSING_DELAY));
+
           // Read the line from the slave
           let cmd = '';
           try {
             while (true) {
-              let chunk = slave.read(4096);
+              let chunk = pty.slave.read(4096);
               if (!chunk || chunk.length === 0) break;
-              
+
               if (typeof chunk === 'string') {
                 cmd += chunk;
               } else {
@@ -96,22 +84,22 @@ function App() {
                 }
                 cmd += new TextDecoder().decode(chunk as any);
               }
-              
+
               if (chunk.length < 4096) break;
             }
           } catch (e) {
             console.error('Error reading from PTY slave:', e);
           }
-          
+
           cmd = cmd.trim();
-          
+
           if (cmd) {
             shellState.isRunningCommand = true;
             const parts = cmd.trim().split(/\s+/);
             const firstWord = parts[0];
-            
+
             if (cmd === 'clear') {
-              term.clear();
+              term.write(CLEAR_SCREEN);
               term.write(shellState.prompt);
               shellState.isRunningCommand = false;
               return;
@@ -129,19 +117,12 @@ function App() {
               term.write(`\r\n${firstWord}: command not found\r\n`);
               term.write('Type \x1b[1;33mtask\x1b[0m followed by commands.\r\n');
             }
-            
+
             shellState.isRunningCommand = false;
             term.write(shellState.prompt);
           } else {
             term.write(shellState.prompt);
           }
-        }
-      });
-
-      // Handle resize
-      term.onResize(({ cols, rows }) => {
-        if (window.Module && window.Module.pty && window.Module.pty.resize) {
-          window.Module.pty.resize(cols, rows);
         }
       });
 

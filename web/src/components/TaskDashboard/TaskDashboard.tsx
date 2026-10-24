@@ -20,12 +20,13 @@ import { InlineErrorBoundary } from '../ErrorBoundary/ErrorBoundary';
 import { Task } from '../../types/task';
 import { taskService } from '../../services/taskwarrior';
 import { tuiTooltip, tuiKbd } from '@/lib/tui';
-import { Terminal as XTerm } from 'xterm';
+import type { WTerm } from '@wterm/dom';
+import type { TerminalPtyBridge } from '@/lib/terminalPty';
 import { TASK_STATUS, KEYS, TIMING, FILTER_PREFIXES } from '../../constants';
 import { handleTaskError } from '../../utils/errors';
 
 interface TaskDashboardProps {
-  onTerminalInit: (term: XTerm) => void;
+  onTerminalInit: (term: WTerm, pty: TerminalPtyBridge) => void;
 }
 
 export const TaskDashboard: React.FC<TaskDashboardProps> = ({ onTerminalInit }) => {
