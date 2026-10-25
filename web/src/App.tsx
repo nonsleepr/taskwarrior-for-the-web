@@ -147,7 +147,8 @@ function App() {
     if (isInitializedRef.current) return;
     
     // Check if script already loaded
-    if (document.querySelector('script[src="/task.js"]')) {
+    const taskJsUrl = `${import.meta.env.BASE_URL}task.js`;
+    if (document.querySelector(`script[src="${taskJsUrl}"]`)) {
       console.log('[App] task.js already loaded, checking if WASM is ready...');
       const checkLoaded = () => {
         // @ts-ignore - Emscripten Module global may not be fully typed
@@ -340,7 +341,7 @@ function App() {
     // Load task.js
     console.log('[App] Loading task.js...');
     const script = document.createElement('script');
-    script.src = '/task.js';
+    script.src = taskJsUrl;
     script.async = true;
     script.onload = () => {
       console.log('[App] task.js loaded successfully');
