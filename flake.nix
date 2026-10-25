@@ -140,6 +140,18 @@
           # that function too, reusing the same TASK_TEST_RCDIR define.
           ./patches/0006-wasm-default-theme-rcdir.patch
           ./patches/0007-wasm-default-config-theme-path.patch
+          # Restores remote TaskChampion sync support (the app's "Sync" button / `task
+          # sync` / sync.server.* config), dropped earlier in this upgrade because
+          # taskchampion's own reqwest-based sync client cannot link for
+          # wasm32-unknown-emscripten. Replaces the `sync_to_remote` stub with a real
+          # implementation backed by a from-scratch `Server` trait impl
+          # (sync_server.rs/sync_fetch.rs/sync_crypto.rs, copied into the source tree
+          # below) using raw `emscripten_fetch` + a reimplemented crypto envelope --
+          # validated end-to-end against a real `taskchampion-sync-server` instance
+          # (bidirectional two-replica sync, wrong-secret rejection) before being
+          # applied here. See ~/wiki/taskwarrior-wasm-v350-upgrade.md, "Remote sync,
+          # round 2" section, for the full investigation and verification record.
+          ./patches/0008-taskchampion-remote-sync.patch
         ];
 
         patchedTaskwarriorSrc = pkgs.stdenv.mkDerivation {
@@ -177,6 +189,13 @@
             cp ${./taskchampion-cpp-cmakelists.txt} $out/src/taskchampion-cpp/CMakeLists.txt
             cp ${./shell_wrapper.cpp} $out/src/shell_wrapper.cpp
             cp ${./Cargo.lock} $out/Cargo.lock
+
+            # Remote-sync Server implementation modules, referenced by `mod sync_fetch;
+            # mod sync_crypto; mod sync_server;` added to lib.rs by
+            # 0008-taskchampion-remote-sync.patch.
+            cp ${./taskchampion-cpp-sync-src/sync_fetch.rs} $out/src/taskchampion-cpp/src/sync_fetch.rs
+            cp ${./taskchampion-cpp-sync-src/sync_crypto.rs} $out/src/taskchampion-cpp/src/sync_crypto.rs
+            cp ${./taskchampion-cpp-sync-src/sync_server.rs} $out/src/taskchampion-cpp/src/sync_server.rs
           '';
         };
 

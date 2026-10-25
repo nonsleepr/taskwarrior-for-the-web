@@ -1,0 +1,81 @@
+diff --git a/src/taskchampion-cpp/src/lib.rs b/src/taskchampion-cpp/src/lib.rs
+index 0c4ac24a2..f1a2b3c4d 100644
+--- a/src/taskchampion-cpp/src/lib.rs
++++ b/src/taskchampion-cpp/src/lib.rs
+@@ -4,6 +4,14 @@
+ use taskchampion as tc;
+ use taskchampion::SqliteStorage;
+ 
++// Remote sync support: a from-scratch `Server` trait implementation backed by raw
++// `emscripten_fetch` (not taskchampion's own reqwest-based sync, which cannot link for
++// wasm32-unknown-emscripten -- see sync_server.rs's module doc comment and the wiki writeup for
++// the full investigation / validation).
++mod sync_crypto;
++mod sync_fetch;
++mod sync_server;
++
+ // All Taskchampion FFI is contained in this module, due to issues with cxx and multiple modules
+ // such as https://github.com/dtolnay/cxx/issues/1323.
+ 
+@@ -885,28 +893,42 @@
+         })
+     }
+ 
+-    // Remote (TaskChampion sync server), AWS, GCP, and Git sync backends are all stubbed
+-    // out: this build only requests taskchampion's `storage-sqlite` and `server-local`
+-    // features (no `server-sync`/`http`/`cloud`/`server-aws`/`server-gcp`/`server-git`),
+-    // so `ServerConfig::Remote`/`Aws`/`Gcp`/`Git` do not exist in this build at all,
+-    // regardless of target. This is deliberate, not Emscripten-specific: taskchampion's
+-    // `server-sync` feature pulls in `reqwest`, whose own Cargo.toml selects its
+-    // wasm-bindgen/browser HTTP client via a bare `cfg(target_arch = "wasm32")` --- which
+-    // also matches our wasm32-unknown-emscripten target and produces unresolved
+-    // `__wbindgen_*`/`__wbg_*` symbols at the final Emscripten link. Standalone PoCs
+-    // confirmed patching reqwest's own target gating is a dead end (it falls through to
+-    // a hyper/tokio/mio stack, and mio has no Emscripten backend at all). Restoring
+-    // remote sync support would need a from-scratch `Server` trait implementation backed
+-    // by raw `emscripten_fetch` (prototyped and validated in the PoCs), not a reqwest or
+-    // taskchampion patch -- out of scope for this version bump.
++    // Remote sync uses a from-scratch `Server` trait implementation
++    // (`sync_server::EmscriptenSyncServer`) backed by raw `emscripten_fetch`, NOT
++    // taskchampion's own `ServerConfig::Remote`/`SyncServer` (which depends on `reqwest`,
++    // whose own Cargo.toml selects its wasm-bindgen/browser HTTP client via a bare
++    // `cfg(target_arch = "wasm32")` --- this also matches our wasm32-unknown-emscripten
++    // target and produces unresolved `__wbindgen_*`/`__wbg_*` symbols at the final
++    // Emscripten link; patching reqwest's own target gating is a confirmed dead end, as it
++    // falls through to a hyper/tokio/mio stack and mio has no Emscripten backend at all).
++    // This build only requests taskchampion's `storage-sqlite` and `server-local`
++    // features, so `ServerConfig::Remote` does not exist in this build at all --
++    // `EmscriptenSyncServer` replicates its exact wire protocol instead, validated
++    // end-to-end against a real `taskchampion-sync-server` instance (see
++    // sync_server.rs's module doc comment and the wiki writeup).
++    //
++    // AWS, GCP, and Git sync backends remain stubbed out: none of their taskchampion
++    // features (`server-aws`/`server-gcp`/`server-git`) are requested, so those variants
++    // don't exist in this build either, and implementing equivalent from-scratch clients
++    // for them is out of scope (no emscripten_fetch-based S3/GCS/git client exists).
+     fn sync_to_remote(
+         &mut self,
+-        _url: String,
+-        _client_id: ffi::Uuid,
+-        _encryption_secret: &CxxString,
+-        _avoid_snapshots: bool,
++        url: String,
++        client_id: ffi::Uuid,
++        encryption_secret: &CxxString,
++        avoid_snapshots: bool,
+     ) -> Result<(), CppError> {
+-        Err(tc::Error::Usage("Remote sync is not supported in this build".into()).into())
++        rt().block_on(async {
++            let mut server: Box<dyn tc::server::Server> = Box::new(
++                sync_server::EmscriptenSyncServer::new(
++                    url,
++                    client_id.into(),
++                    encryption_secret.as_bytes().to_vec(),
++                )
++                .map_err(|e| tc::Error::Server(e.to_string()))?,
++            );
++            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
++        })
+     }
+ 
+     fn sync_to_aws_with_profile(

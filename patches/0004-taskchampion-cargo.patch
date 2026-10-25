@@ -2,7 +2,7 @@ diff --git a/src/taskchampion-cpp/Cargo.toml b/src/taskchampion-cpp/Cargo.toml
 index 800b943df..1a4864f28 100644
 --- a/src/taskchampion-cpp/Cargo.toml
 +++ b/src/taskchampion-cpp/Cargo.toml
-@@ -9,7 +9,7 @@ rust-version = "1.91.1"   # MSRV
+@@ -9,9 +9,17 @@ rust-version = "1.91.1"   # MSRV
  crate-type = ["staticlib"]
  
  [dependencies]
@@ -10,7 +10,17 @@ index 800b943df..1a4864f28 100644
 +taskchampion = { version = "=3.1.0", default-features = false, features = ["bundled", "storage-sqlite", "server-local"] }
  cxx = "1.0.133"
  tokio = { version = "1", features = ["rt"] }
++# Direct deps of the from-scratch remote-sync Server implementation (sync_fetch.rs/
++# sync_crypto.rs/sync_server.rs, applied by 0008-taskchampion-remote-sync.patch): ring for
++# the PBKDF2+ChaCha20Poly1305 crypto envelope, uuid for client/version IDs, async-trait for
++# the `#[async_trait(?Send)] impl Server` block. None of these pull in reqwest/wasm-bindgen.
++ring = "0.17"
++uuid = { version = "1", features = ["v4"] }
++async-trait = "0.1"
++anyhow = "1"
  
+ [features]
+ # use native CA roots, instead of bundled
 diff --git a/Cargo.toml b/Cargo.toml
 index 7c4db8764..cfa94ee03 100644
 --- a/Cargo.toml
