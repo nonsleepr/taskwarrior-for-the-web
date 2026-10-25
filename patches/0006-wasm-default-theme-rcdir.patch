@@ -1,0 +1,27 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 1234567..89abcdef 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -78,3 +78,22 @@
+         -DTASK_TEST_RCDIR="${CMAKE_SOURCE_DIR}/doc/rc"
+     )
+ endif ()
++
++# WASM builds have no `cmake --install` step, so TASK_RCDIR (an install-time path
++# such as /usr/local/share/doc/task/rc) never exists in the Emscripten virtual
++# filesystem. Taskwarrior's auto-generated default .taskrc (see
++# Context::createDefaultConfig) includes "include default.theme", which
++# Configuration::load resolves via TASK_RCDIR when no absolute/relative match is
++# found -- this throws "Could not find file in CWD, directory of config file or
++# search paths 'default.theme'" on every command once that default .taskrc is
++# written, which happens automatically whenever rc.confirmation=off (as the web
++# app always sets) and no .taskrc exists yet. TASK_TEST_RCDIR sidesteps the
++# TASK_RCDIR/`include` search entirely by baking an absolute path directly into
++# the generated config text at compile time. The path below is populated at
++# runtime by the JS app's `preRun` hook (see App.tsx), not read from the real
++# source tree during this build.
++if (ENABLE_WASM)
++    target_compile_definitions(task PRIVATE
++        -DTASK_TEST_RCDIR="/wasm-rc"
++    )
++endif ()

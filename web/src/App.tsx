@@ -12,6 +12,7 @@ import {
   TASKRC_PATH,
   TIMING 
 } from './constants';
+import { WASM_RC_DIR, DEFAULT_THEME_PATH, DEFAULT_THEME_CONTENT } from './constants/defaultTheme';
 
 // Clear screen + scrollback, cursor home - used to implement the `clear` builtin
 const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
@@ -260,6 +261,20 @@ function App() {
           // @ts-ignore - Dynamic context binding
           originalExit.call(this, status);
         };
+
+        // Taskwarrior's auto-generated default .taskrc (written as soon as the
+        // first command runs with no .taskrc present, which happens immediately
+        // since every command includes rc.confirmation=off) references
+        // "include default.theme". This build defines TASK_TEST_RCDIR=/wasm-rc
+        // at compile time so that resolves to /wasm-rc/default.theme instead of
+        // an install-time path that doesn't exist in this filesystem - write
+        // that file into plain MEMFS (not the IDBFS-mounted home directory;
+        // this is static, bundled content, not user data) before any
+        // Taskwarrior command can run.
+        // @ts-ignore - Emscripten Module context typing
+        Module.FS.mkdirTree(WASM_RC_DIR);
+        // @ts-ignore - Emscripten Module context typing
+        Module.FS.writeFile(DEFAULT_THEME_PATH, DEFAULT_THEME_CONTENT);
       }],
       
       onRuntimeInitialized: function() {

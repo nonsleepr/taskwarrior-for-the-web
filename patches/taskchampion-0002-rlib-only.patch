@@ -1,0 +1,21 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 1234567..89abcdef 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -99,8 +99,15 @@
+ 
+ [lib]
+ name = "taskchampion"
++# Drop "cdylib": Cargo builds every declared crate-type whenever this crate is
++# compiled at all, including as our ordinary path/registry dependency of the
++# taskchampion-cpp cxxbridge crate. The cdylib variant targets upstream's own
++# wasm32-unknown-unknown + wasm-bindgen browser build (a standalone loadable
++# .wasm module with no `main`), which fails to link under our
++# wasm32-unknown-emscripten + Emscripten toolchain build
++# ("undefined symbol: main" from libstandalonewasm.a). We only need "rlib",
++# statically linked into task.wasm via the taskchampion-cpp staticlib bridge.
+ crate-type = [
+-    "cdylib",
+     "rlib",
+ ]
+ path = "src/lib.rs"

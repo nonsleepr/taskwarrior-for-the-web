@@ -7,7 +7,7 @@
     rust-overlay.url = "github:oxalica/rust-overlay";
     
     taskwarrior-src = {
-      url = "github:GothenburgBitFactory/taskwarrior/9a122d4c0814dcc27e7d7f0827b784d95551887a";
+      url = "github:GothenburgBitFactory/taskwarrior/3419d5ba1e6a780fbbb0a8d68d8fd31e675c1bf8";
       flake = false;
     };
   };
@@ -33,15 +33,15 @@
         corrosion = pkgs.fetchFromGitHub {
           owner = "corrosion-rs";
           repo = "corrosion";
-          rev = "v0.5.2";
-          sha256 = "sha256-sO2U0llrDOWYYjnfoRZE+/ofg3kb+ajFmqvaweRvT7c=";
+          rev = "c4786e7ae2d5ade784aca29448df362c874ed04e";
+          sha256 = "115qdgq6pd5rb4mdv133jlx36y2whsrn2dxfmpivgn5p7ybswcqb";
         };
 
         libshared = pkgs.fetchFromGitHub {
           owner = "GothenburgBitFactory";
           repo = "libshared";
-          rev = "15cb6f90f25758612d79f788095a4c3a9c090b89";
-          sha256 = "sha256-i+usegqng8WSdPU/lmQ+/P2xxVxSiGQWeZxWeNtlNFY=";
+          rev = "86935551e0faa56ed14c52802a23280a593df338";
+          sha256 = "08h6blv9pzakvrihng72xcqwdj1sriixlnw3z6yq31jkcar00s1l";
         };
 
         ringSrc = pkgs.fetchCrate {
@@ -52,8 +52,8 @@
 
         taskchampionSrc = pkgs.fetchCrate {
           pname = "taskchampion";
-          version = "2.0.2";
-          sha256 = "1kgzcb0xlmk3nvixd6nnsmj6z18dv6m2lx2xb4n51gdbfg3xn6bi";
+          version = "3.1.0";
+          sha256 = "sha256-rsege90CpwXMBWzYadQVUp+KqU+C8cdJW30v6a7akwA=";
         };
 
         # Patched dependencies (cached separately)
@@ -66,17 +66,47 @@
         taskchampionPatched = pkgs.applyPatches {
           name = "taskchampion-patched";
           src = taskchampionSrc;
-          patches = [ ./patches/taskchampion-0001-emscripten-fetch.patch ];
+          # taskchampion-0001-emscripten-fetch.patch (which replaced taskchampion's old
+          # ureq-based HTTP sync client with a hand-rolled emscripten_fetch binding) is
+          # retired: we no longer request taskchampion's `server-sync`/`http` features at
+          # all for this build (see the feature list on the `taskchampion-cpp` dependency
+          # in 0004-taskchampion-cargo.patch), so `reqwest` never enters the dependency
+          # graph. Standalone PoCs (see wiki notes) confirmed this is clean -- no reqwest
+          # patch needed. Remote sync is out of scope for this version bump; restoring it
+          # later needs a from-scratch `Server` trait impl backed by raw
+          # `emscripten_fetch` (prototyped in the PoCs), not a reqwest patch.
+          #
+          # taskchampion-0003-emscripten-storage-wrapper.patch fixes a *separate*,
+          # mandatory blocker: taskchampion's `storage-sqlite` backend (on-disk task
+          # database, unrelated to sync) routes every operation through an actor
+          # (`send_wrapper::Wrapper`) that calls `wasm_bindgen_futures::spawn_local` on
+          # any `wasm32` target -- this breaks the final Emscripten link even with sync
+          # fully disabled, since `wasm32-unknown-emscripten`'s `target_arch` is also
+          # `wasm32`. The patch adds an Emscripten-specific `Wrapper` that runs storage
+          # operations directly in place (sound because this target has no pthreads, so
+          # there is never more than one real OS thread), validated both for linking
+          # (zero wasm-bindgen symbols) and runtime correctness (multi-open/multi-
+          # transaction SQLite persistence test) in a standalone PoC before being applied
+          # here.
+          patches = [
+            ./patches/taskchampion-0002-rlib-only.patch
+            ./patches/taskchampion-0003-emscripten-storage-wrapper.patch
+          ];
         };
 
         cxxbridge-cmd = pkgs.rustPlatform.buildRustPackage rec {
           pname = "cxxbridge-cmd";
-          version = "1.0.189";
+          # Must match the cxx/cxx-build version resolved in Cargo.lock: cxx embeds its own
+          # version into the generated cxxbridge glue's mangled symbol names (e.g.
+          # tc$cxxbridge1$<ver>$...), so a mismatched cxxbridge binary here silently
+          # generates incompatible symbols and the final emcc/wasm-ld link fails with
+          # "undefined symbol: tc$cxxbridge1$<other-ver>$...".
+          version = "1.0.205";
           src = pkgs.fetchCrate {
             inherit pname version;
-            sha256 = "002pv1gabh3gk079c4lj9z1a4nsskdvpcs3jd53n69dc8p7pgws8";
+            sha256 = "sha256-FoJLgJM+rBwOZasK5XdwTERE94Amm6wXQgCaa4+kTZ0=";
           };
-          cargoHash = "sha256-eUiZxXM/LyhN8hZCHKGGSslzmrJFQJMTQ8JvrdOjnfs=";
+          cargoHash = "sha256-EivjOBEm3C46dv5uxRul6QbHKKfH9zNvlNN+wOIVFRo=";
           doCheck = false;
         };
 
@@ -89,6 +119,27 @@
           ./patches/0003-taskchampion-wasm-compat.patch
           ./patches/0004-taskchampion-cargo.patch
           ./patches/0005-taskchampion-lib.patch
+          # Taskwarrior 3.5.0 moved hardcoded default colors out of the generated
+          # .taskrc into a separate, installed `default.theme` file (upstream #4124),
+          # referenced via a relative `include default.theme` resolved against
+          # TASK_RCDIR (an install-time path that doesn't exist in our WASM build,
+          # since there's no `cmake --install` step). This breaks every command once
+          # a default .taskrc has been auto-generated (which happens immediately,
+          # since the app always passes rc.confirmation=off). Fixed by defining
+          # TASK_TEST_RCDIR (an existing upstream escape hatch, normally Debug-build
+          # only) to an absolute path baked into the generated config at compile
+          # time; the corresponding file is written into that path by the web app's
+          # own `preRun` hook (see web/src/App.tsx) before any command can run.
+          #
+          # 0006 alone is NOT sufficient: TASK_TEST_RCDIR only affects the
+          # hardcoded `configurationDefaults` baseline string, not the separate
+          # Context::createDefaultConfig() function that actually writes a new
+          # .taskrc to disk on first run (the code path this app always exercises,
+          # since it sets rc.confirmation=off) -- that function hardcodes the
+          # literal "include default.theme\n" with no #ifdef at all. 0007 patches
+          # that function too, reusing the same TASK_TEST_RCDIR define.
+          ./patches/0006-wasm-default-theme-rcdir.patch
+          ./patches/0007-wasm-default-config-theme-path.patch
         ];
 
         patchedTaskwarriorSrc = pkgs.stdenv.mkDerivation {

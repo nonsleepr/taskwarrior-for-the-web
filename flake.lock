@@ -94,17 +94,17 @@
     "taskwarrior-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1763386452,
-        "narHash": "sha256-g3PSCMn5//pSfl+VAVF2Qmte+zmQGNFVY6zZ7vWhmMk=",
+        "lastModified": 1786906956,
+        "narHash": "sha256-Qym1W/O1fUcCnenTklmpNXB6EtW1OZZKv/v3muF/KNo=",
         "owner": "GothenburgBitFactory",
         "repo": "taskwarrior",
-        "rev": "9a122d4c0814dcc27e7d7f0827b784d95551887a",
+        "rev": "3419d5ba1e6a780fbbb0a8d68d8fd31e675c1bf8",
         "type": "github"
       },
       "original": {
         "owner": "GothenburgBitFactory",
         "repo": "taskwarrior",
-        "rev": "9a122d4c0814dcc27e7d7f0827b784d95551887a",
+        "rev": "3419d5ba1e6a780fbbb0a8d68d8fd31e675c1bf8",
         "type": "github"
       }
     }

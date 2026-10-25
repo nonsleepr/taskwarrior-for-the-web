@@ -1,0 +1,16 @@
+diff --git a/src/Context.cpp b/src/Context.cpp
+index 1234567..89abcdef 100644
+--- a/src/Context.cpp
++++ b/src/Context.cpp
+@@ -1154,7 +1154,11 @@
+              << "\n#data.location=~/.local/share/task\n"
+              << "#hooks.location=~/.config/task/hooks\n"
+              << "\n# Color theme (uncomment one to use)\n"
++#ifdef TASK_TEST_RCDIR
++             << "include " TASK_TEST_RCDIR "/default.theme\n"
++#else
+              << "include default.theme\n"
++#endif
+              << "#include light-16.theme\n"
+              << "#include light-256.theme\n"
+              << "#include bubblegum-256.theme\n"

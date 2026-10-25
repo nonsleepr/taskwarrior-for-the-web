@@ -2,15 +2,15 @@ diff --git a/src/taskchampion-cpp/Cargo.toml b/src/taskchampion-cpp/Cargo.toml
 index 800b943df..1a4864f28 100644
 --- a/src/taskchampion-cpp/Cargo.toml
 +++ b/src/taskchampion-cpp/Cargo.toml
-@@ -9,7 +9,7 @@ rust-version = "1.87.0"  # MSRV
+@@ -9,7 +9,7 @@ rust-version = "1.91.1"   # MSRV
  crate-type = ["staticlib"]
  
  [dependencies]
--taskchampion = "=2.0.2"
-+taskchampion = { version = "=2.0.2", default-features = false, features = ["bundled", "server-sync"] }
+-taskchampion = { version = "3.1.0", features = [ "server-git" ] }
++taskchampion = { version = "=3.1.0", default-features = false, features = ["bundled", "storage-sqlite", "server-local"] }
  cxx = "1.0.133"
+ tokio = { version = "1", features = ["rt"] }
  
- [features]
 diff --git a/Cargo.toml b/Cargo.toml
 index 7c4db8764..cfa94ee03 100644
 --- a/Cargo.toml

@@ -1,34 +1,105 @@
 diff --git a/src/taskchampion-cpp/src/lib.rs b/src/taskchampion-cpp/src/lib.rs
-index 45a146edc..9ef0c6635 100644
+index a12bdf062..0c4ac24a2 100644
 --- a/src/taskchampion-cpp/src/lib.rs
 +++ b/src/taskchampion-cpp/src/lib.rs
-@@ -617,6 +617,19 @@ impl Replica {
-         Ok(self.0.sync(&mut server, avoid_snapshots)?)
+@@ -885,152 +885,85 @@
+         })
      }
  
-+    #[cfg(target_os = "emscripten")]
-+    fn sync_to_aws_with_profile(
-+        &mut self,
++    // Remote (TaskChampion sync server), AWS, GCP, and Git sync backends are all stubbed
++    // out: this build only requests taskchampion's `storage-sqlite` and `server-local`
++    // features (no `server-sync`/`http`/`cloud`/`server-aws`/`server-gcp`/`server-git`),
++    // so `ServerConfig::Remote`/`Aws`/`Gcp`/`Git` do not exist in this build at all,
++    // regardless of target. This is deliberate, not Emscripten-specific: taskchampion's
++    // `server-sync` feature pulls in `reqwest`, whose own Cargo.toml selects its
++    // wasm-bindgen/browser HTTP client via a bare `cfg(target_arch = "wasm32")` --- which
++    // also matches our wasm32-unknown-emscripten target and produces unresolved
++    // `__wbindgen_*`/`__wbg_*` symbols at the final Emscripten link. Standalone PoCs
++    // confirmed patching reqwest's own target gating is a dead end (it falls through to
++    // a hyper/tokio/mio stack, and mio has no Emscripten backend at all). Restoring
++    // remote sync support would need a from-scratch `Server` trait implementation backed
++    // by raw `emscripten_fetch` (prototyped and validated in the PoCs), not a reqwest or
++    // taskchampion patch -- out of scope for this version bump.
+     fn sync_to_remote(
+         &mut self,
+-        url: String,
+-        client_id: ffi::Uuid,
+-        encryption_secret: &CxxString,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Remote {
+-                url,
+-                client_id: client_id.into(),
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
++        _url: String,
++        _client_id: ffi::Uuid,
++        _encryption_secret: &CxxString,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("Remote sync is not supported in this build".into()).into())
+     }
+ 
+     fn sync_to_aws_with_profile(
+         &mut self,
+-        region: String,
+-        bucket: String,
+-        profile_name: String,
+-        encryption_secret: &CxxString,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Aws {
+-                region: Some(region),
+-                bucket,
+-                credentials: tc::server::AwsCredentials::Profile { profile_name },
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-                endpoint_url: None,
+-                force_path_style: false,
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
 +        _region: String,
 +        _bucket: String,
 +        _profile_name: String,
 +        _encryption_secret: &CxxString,
 +        _avoid_snapshots: bool,
 +    ) -> Result<(), CppError> {
-+        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
-+    }
-+
-+    #[cfg(not(target_os = "emscripten"))]
-     fn sync_to_aws_with_profile(
-         &mut self,
-         region: String,
-@@ -635,6 +648,20 @@ impl Replica {
-         Ok(self.0.sync(&mut server, avoid_snapshots)?)
++        Err(tc::Error::Usage("AWS sync is not supported in this build".into()).into())
      }
  
-+    #[cfg(target_os = "emscripten")]
-+    fn sync_to_aws_with_access_key(
-+        &mut self,
+     fn sync_to_aws_with_access_key(
+         &mut self,
+-        region: String,
+-        bucket: String,
+-        access_key_id: String,
+-        secret_access_key: String,
+-        encryption_secret: &CxxString,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Aws {
+-                region: Some(region),
+-                bucket,
+-                credentials: tc::server::AwsCredentials::AccessKey {
+-                    access_key_id,
+-                    secret_access_key,
+-                },
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-                endpoint_url: None,
+-                force_path_style: false,
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
 +        _region: String,
 +        _bucket: String,
 +        _access_key_id: String,
@@ -36,48 +107,107 @@ index 45a146edc..9ef0c6635 100644
 +        _encryption_secret: &CxxString,
 +        _avoid_snapshots: bool,
 +    ) -> Result<(), CppError> {
-+        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
-+    }
-+
-+    #[cfg(not(target_os = "emscripten"))]
-     fn sync_to_aws_with_access_key(
-         &mut self,
-         region: String,
-@@ -657,6 +684,18 @@ impl Replica {
-         Ok(self.0.sync(&mut server, avoid_snapshots)?)
++        Err(tc::Error::Usage("AWS sync is not supported in this build".into()).into())
      }
  
-+    #[cfg(target_os = "emscripten")]
-+    fn sync_to_aws_with_default_creds(
-+        &mut self,
+     fn sync_to_aws_with_default_creds(
+         &mut self,
+-        region: String,
+-        bucket: String,
+-        encryption_secret: &CxxString,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Aws {
+-                region: Some(region),
+-                bucket,
+-                credentials: tc::server::AwsCredentials::Default,
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-                endpoint_url: None,
+-                force_path_style: false,
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
 +        _region: String,
 +        _bucket: String,
 +        _encryption_secret: &CxxString,
 +        _avoid_snapshots: bool,
 +    ) -> Result<(), CppError> {
-+        Err(tc::Error::Usage("AWS sync is not supported in WASM builds".into()).into())
-+    }
-+
-+    #[cfg(not(target_os = "emscripten"))]
-     fn sync_to_aws_with_default_creds(
-         &mut self,
-         region: String,
-@@ -674,6 +713,18 @@ impl Replica {
-         Ok(self.0.sync(&mut server, avoid_snapshots)?)
++        Err(tc::Error::Usage("AWS sync is not supported in this build".into()).into())
      }
  
-+    #[cfg(target_os = "emscripten")]
-+    fn sync_to_gcp(
-+        &mut self,
+     fn sync_to_gcp(
+         &mut self,
+-        bucket: String,
+-        credential_path: String,
+-        encryption_secret: &CxxString,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Gcp {
+-                bucket,
+-                credential_path: if credential_path.is_empty() {
+-                    None
+-                } else {
+-                    Some(credential_path)
+-                },
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
 +        _bucket: String,
 +        _credential_path: String,
 +        _encryption_secret: &CxxString,
 +        _avoid_snapshots: bool,
 +    ) -> Result<(), CppError> {
-+        Err(tc::Error::Usage("GCP sync is not supported in WASM builds".into()).into())
-+    }
-+
-+    #[cfg(not(target_os = "emscripten"))]
-     fn sync_to_gcp(
++        Err(tc::Error::Usage("GCP sync is not supported in this build".into()).into())
+     }
+ 
+     #[allow(clippy::too_many_arguments)]
+     fn sync_to_git(
          &mut self,
-         bucket: String,
+-        local_path: String,
+-        branch: String,
+-        remote: String,
+-        local_only: bool,
+-        encryption_secret: &CxxString,
+-        git_path: String,
+-        avoid_snapshots: bool,
+-    ) -> Result<(), CppError> {
+-        rt().block_on(async {
+-            let mut server = tc::server::ServerConfig::Git {
+-                local_path: local_path.into(),
+-                branch,
+-                remote: if remote.is_empty() {
+-                    None
+-                } else {
+-                    Some(remote)
+-                },
+-                local_only,
+-                encryption_secret: encryption_secret.as_bytes().to_vec(),
+-                git_path: if git_path.is_empty() {
+-                    None
+-                } else {
+-                    Some(git_path.into())
+-                },
+-            }
+-            .into_server()
+-            .await?;
+-            Ok(self.0.sync(&mut server, avoid_snapshots).await?)
+-        })
++        _local_path: String,
++        _branch: String,
++        _remote: String,
++        _local_only: bool,
++        _encryption_secret: &CxxString,
++        _git_path: String,
++        _avoid_snapshots: bool,
++    ) -> Result<(), CppError> {
++        Err(tc::Error::Usage("Git sync is not supported in this build".into()).into())
+     }
+ }
+ 

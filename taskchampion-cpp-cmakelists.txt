@@ -7,7 +7,7 @@ set(FETCHCONTENT_SOURCE_DIR_CORROSION ${CMAKE_CURRENT_SOURCE_DIR}/corrosion)
 
 FetchContent_Declare(Corrosion
     GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
-    GIT_TAG        v0.5.2
+    GIT_TAG        v0.6.1
     FIND_PACKAGE_ARGS CONFIG
 )
 FetchContent_MakeAvailable(Corrosion)
@@ -24,6 +24,7 @@ endif (ENABLE_TLS_NATIVE_ROOTS)
 # the cxxbridge, and depends on the `taskchampion` crate.
 corrosion_import_crate(
   MANIFEST_PATH "${CMAKE_SOURCE_DIR}/Cargo.toml"
+  LOCKED
   CRATES "taskchampion-lib"
   FEATURES "${TASKCHAMPION_FEATURES}")
 
